@@ -209,22 +209,34 @@ static bool RalParseHexPointer(const char* text, uintptr_t* value)
 
 static bool RalValidateArenaRegion(uint8_t* base, size_t size, bool requireExecute)
 {
-    vm_address_t address = (vm_address_t)(uintptr_t)base;
-    vm_size_t regionSize = 0;
-    vm_region_basic_info_data_64_t info;
-    mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
-    mach_port_t object = MACH_PORT_NULL;
-    kern_return_t kr = vm_region_64(mach_task_self(), &address, &regionSize,
-        VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &count, &object);
-    if (object != MACH_PORT_NULL)
-        mach_port_deallocate(mach_task_self(), object);
-    if (kr != KERN_SUCCESS || regionSize < size || address > (vm_address_t)(uintptr_t)base ||
-        (uint64_t)address + regionSize < (uint64_t)(uintptr_t)base + size)
-        return false;
-    vm_prot_t required = VM_PROT_READ | (requireExecute ? VM_PROT_EXECUTE : VM_PROT_WRITE);
-    if ((info.protection & required) != required)
-        return false;
-    return requireExecute || !(info.protection & VM_PROT_EXECUTE);
+    // StikDebug blesses pages individually, so the kernel can report the
+    // granted arena as many 16 KiB VM regions rather than one 128 MiB region.
+    for (size_t offset = 0; offset < size; offset += RalArenaPageSize)
+    {
+        uint8_t* page = base + offset;
+        vm_address_t address = (vm_address_t)(uintptr_t)page;
+        vm_size_t regionSize = 0;
+        vm_region_basic_info_data_64_t info;
+        mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
+        mach_port_t object = MACH_PORT_NULL;
+        kern_return_t kr = vm_region_64(mach_task_self(), &address, &regionSize,
+            VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &count, &object);
+        if (object != MACH_PORT_NULL)
+            mach_port_deallocate(mach_task_self(), object);
+        vm_prot_t required = VM_PROT_READ | (requireExecute ? VM_PROT_EXECUTE : VM_PROT_WRITE);
+        if (kr != KERN_SUCCESS || (address & (RalArenaPageSize - 1)) != 0 ||
+            address > (vm_address_t)(uintptr_t)page || regionSize < RalArenaPageSize ||
+            (uint64_t)address + regionSize < (uint64_t)(uintptr_t)page + RalArenaPageSize ||
+            (info.protection & required) != required ||
+            (!requireExecute && (info.protection & VM_PROT_EXECUTE) != 0))
+        {
+            RAL_ARENA_LOG("page %p validation failed: kr=%d region=%llx+%llu prot=%x\\n",
+                page, (int)kr, (unsigned long long)address, (unsigned long long)regionSize,
+                kr == KERN_SUCCESS ? (unsigned)info.protection : 0u);
+            return false;
+        }
+    }
+    return true;
 }
 
 static bool RalAdoptHostArena(void** pHandle, size_t* pMaxExecutableCodeSize, RalArenaMapper* mapper)
