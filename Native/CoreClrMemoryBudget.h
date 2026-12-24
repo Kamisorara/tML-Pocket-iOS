@@ -11,7 +11,7 @@ static uint64_t RAL_CoreClrChooseHeapBudget(uint64_t footprint, uint64_t headroo
     uint64_t processBudget = footprint + headroom;
     uint64_t budget = processBudget / 20 * 9; // Reserve 55% for the other consumers.
     if (budget < 256 * mib) budget = 256 * mib;
-    if (budget > 2048 * mib) budget = 2048 * mib;
+    if (budget > 4096 * mib) budget = 4096 * mib;
     return budget / (64 * mib) * (64 * mib);
 }
 #endif
