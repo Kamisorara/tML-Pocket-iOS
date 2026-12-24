@@ -112,7 +112,16 @@ static int initialize_runtime(const char* executable, const char* runtime, const
     // CoreCLR's environment settings use hexadecimal byte counts.
     snprintf(budget, sizeof(budget), "%llx", (unsigned long long)heapBudget);
     setenv("DOTNET_GCHeapHardLimit", budget, 1);
-    setenv("DOTNET_GCConserveMemory", "7", 1);
+    // Values validated by tML Pocket Launcher on 64-bit Android game hosts:
+    // workstation/concurrent GC with a fixed Gen0 floor avoids managed heap
+    // thrashing, while tier-1 loops keep world generation responsive.
+    setenv("DOTNET_GCConserveMemory", "0", 1);
+    setenv("DOTNET_GCDynamicAdaptationMode", "0", 1);
+    setenv("DOTNET_gcServer", "0", 1);
+    setenv("DOTNET_gcConcurrent", "1", 1);
+    setenv("DOTNET_Thread_DefaultStackSize", "200000", 1);
+    setenv("DOTNET_GCHighMemPercent", "62", 1);
+    setenv("DOTNET_GCgen0size", "c00000", 1);
     fprintf(stderr, "RAL CoreCLR: managed heap budget=%llu MiB, process headroom=%llu MiB\n",
         (unsigned long long)(heapBudget >> 20), (unsigned long long)(headroom >> 20));
     char library[4096];
@@ -153,12 +162,12 @@ static int initialize_runtime(const char* executable, const char* runtime, const
     // This host is used only by the optional modern CoreCLR route; the frozen
     // legacy Mono runtime and its hooks are unaffected.
     setenv("DOTNET_TieredCompilation", "1", 1);
-    setenv("DOTNET_TC_QuickJit", "1", 1);
-    setenv("DOTNET_TC_QuickJitForLoops", "1", 1);
-    setenv("DOTNET_TieredPGO", "0", 1);
+    setenv("DOTNET_TC_QuickJit", "0", 1);
+    setenv("DOTNET_TC_QuickJitForLoops", "0", 1);
+    setenv("DOTNET_TieredPGO", "1", 1);
     setenv("DOTNET_TC_CallCounting", "1", 1);
     setenv("DOTNET_TC_OnStackReplacement", "1", 1);
-    fprintf(stderr, "RAL CoreCLR: quick first-pass JIT with background hot-method optimization\n");
+    fprintf(stderr, "RAL CoreCLR: tiered JIT with tier-1 loops and validated GC tuning\n");
     setenv("DOTNET_ReadyToRun", "0", 1);
     setenv("DOTNET_PELoader_DisableMapping", "1", 1);
     int status = initialize(executable, "RAL.GameJit", 5, keys, values, &host, &domain);
