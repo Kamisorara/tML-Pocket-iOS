@@ -60,7 +60,7 @@ public static class ModernVanillaTextures<T> where T : class, IDisposable
             sourceFile = file.Name;
         }
         var normalized = (sourceFile ?? asset).Replace('\\', '/');
-        var fontPage = normalized.StartsWith("Fonts/", StringComparison.OrdinalIgnoreCase);
+        var fontPage = IsFontPage(asset, normalized);
         if (sourceFile is null && !fontPage && !normalized.StartsWith("Images/", StringComparison.OrdinalIgnoreCase)) return null;
         var reader = (BinaryReader)input;
         var version = (int)Reader.GetField("version", Flags)!.GetValue(input)!;
@@ -71,6 +71,7 @@ public static class ModernVanillaTextures<T> where T : class, IDisposable
         var width = reader.ReadInt32(); var height = reader.ReadInt32(); var levels = reader.ReadInt32();
         if (width <= 0 || height <= 0 || levels <= 0 || levels > 32)
             throw new InvalidDataException($"Invalid XNB texture: {asset}");
+        if (fontPage) return UploadFontPage(input, reader, asset, sourceFile, payloadOffset);
         var scratch = Buffers.Rent(64 * 1024);
         try
         {
@@ -97,7 +98,7 @@ public static class ModernVanillaTextures<T> where T : class, IDisposable
             {
                 // Bypass Load's cache, which holds the placeholder. The source is
                 // temporary and must not join ContentManager's disposal list.
-                using var source = sourceFile is not null || fontPage
+                using var source = sourceFile is not null
                     ? ReadFontPage(content, asset, payloadOffset, sourceFile)
                     : (T)ReadAsset.Invoke(content, [asset, (Action<IDisposable>)(_ => { })])!;
                 Adopt.Invoke(target, [source]);
@@ -115,6 +116,35 @@ public static class ModernVanillaTextures<T> where T : class, IDisposable
         Texture.GetProperty("LevelCount",Flags)!.SetValue(target,levels);
         return target;
     }
+    // Vanilla font XNBs are LZX-compressed and expand to 20-120 MiB each. Fonts are
+    // always drawn, so deferring them only defers a second full decompression to the
+    // first draw, under world-generation LOH pressure. Upload now, while the
+    // decompressed stream of this load is still alive.
+    private static T UploadFontPage(object input, BinaryReader reader, string asset, string? sourceFile, long offset)
+    {
+        reader.BaseStream.Seek(offset, SeekOrigin.Begin);
+        materializing = true;
+        try
+        {
+            var texture = (T)ReadTexture.Invoke(Activator.CreateInstance(TextureReader, nonPublic: true), [input, null])!;
+            TracePage("font page uploaded from live stream", asset, sourceFile, offset, reader.BaseStream.Length, null);
+            return texture;
+        }
+        catch (System.Reflection.TargetInvocationException error)
+        {
+            TracePage("font page upload failed", asset, sourceFile, offset, reader.BaseStream.Length, error.InnerException ?? error);
+            throw;
+        }
+        finally { materializing = false; }
+    }
+    private static bool IsFontPage(string asset, string normalized)
+    {
+        if (asset.StartsWith("Fonts/", StringComparison.OrdinalIgnoreCase)) return true;
+        var slash = normalized.LastIndexOf('/');
+        if (slash < 0) return false;
+        var directory = normalized[..slash];
+        return directory[(directory.LastIndexOf('/') + 1)..].Equals("Fonts", StringComparison.OrdinalIgnoreCase);
+    }
     private static T ReadFontPage(object content, string asset, long offset, string? sourceFile)
     {
         using var stream = sourceFile is not null ? File.OpenRead(sourceFile) : (Stream)OpenStream.Invoke(content, [asset])!;
@@ -122,10 +152,28 @@ public static class ModernVanillaTextures<T> where T : class, IDisposable
         stream.ReadExactly(header);
         using var xnb = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         object?[] args = [asset, stream, xnb, (char)header[3], null];
-        using var decoded = (BinaryReader)DecodeXnb.Invoke(content, args)!;
-        // Reopen just this embedded page, rather than loading every font page.
-        decoded.BaseStream.Position = offset;
-        return (T)ReadTexture.Invoke(Activator.CreateInstance(TextureReader, nonPublic: true), [decoded, null])!;
+        BinaryReader decoded;
+        try { decoded = (BinaryReader)DecodeXnb.Invoke(content, args)!; }
+        catch (System.Reflection.TargetInvocationException error)
+        {
+            TracePage("page decompress failed", asset, sourceFile, offset, stream.Length, error.InnerException ?? error);
+            throw;
+        }
+        using (decoded)
+        {
+            // Reopen just this embedded page, rather than loading every font page.
+            decoded.BaseStream.Position = offset;
+            return (T)ReadTexture.Invoke(Activator.CreateInstance(TextureReader, nonPublic: true), [decoded, null])!;
+        }
+    }
+    private static void TracePage(string phase, string asset, string? sourceFile, long offset, long length, Exception? error)
+    {
+        try
+        {
+            var info = GC.GetGCMemoryInfo();
+            Console.Error.WriteLine($"[ral-vanilla-textures] {phase} asset={asset} source={sourceFile ?? asset} offset={offset} stream_mib={length >> 20} managed_live_mib={GC.GetTotalMemory(false) >> 20} gc_committed_mib={info.TotalCommittedBytes >> 20} gc_budget_mib={info.TotalAvailableMemoryBytes >> 20}{(error is null ? "" : $" error={error.GetType().Name}: {error.Message}")}");
+        }
+        catch { /* Diagnostics must not interrupt the game. */ }
     }
 
 }

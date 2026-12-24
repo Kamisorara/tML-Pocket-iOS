@@ -14,7 +14,7 @@ internal sealed class PocketCrashJournal(string root)
     internal string? Current { get; private set; }
     private readonly object gate = new();
     private bool firstFrameWritten;
-    private static readonly string[] SessionFiles = ["report.log", "session.json", "process.json", "stage", "first-frame", "normal-exit", "user-exit", "handled", "exception.log", "game-process.log.1", "game-process.log"];
+    private static readonly string[] SessionFiles = ["report.log", "session.json", "process.json", "stage", "first-frame", "normal-exit", "user-exit", "handled", "exception.log", "game-process.log.1", "game-process.log", "ral-coreclr-memory.log"];
 
     internal string DirectoryFor(string session)
     {
@@ -116,7 +116,7 @@ internal sealed class PocketCrashJournal(string root)
         report.AppendLine("Last stage: "+Tail(Path.Combine(folder,"stage"),2000));report.AppendLine($"Outcome: {status}; exit code: {exitCode?.ToString() ?? "unavailable"}");
         if(status=="interrupted-unknown")report.AppendLine("No normal-exit marker was saved. iOS did not supply an exit reason. A crash, force quit, device restart or memory termination cannot be distinguished from this journal alone.");
         report.AppendLine("Native crash diagnostics are collected separately when iOS delivers MetricKit payloads; no fatal signal handler is replaced.");
-        foreach(var name in new[]{"exception.log","game-process.log.1","game-process.log"}) {var text=Tail(Path.Combine(folder,name));if(text.Length>0)report.AppendLine($"\n--- {name} ---\n{text}");}
+        foreach(var name in new[]{"exception.log","game-process.log.1","game-process.log","ral-coreclr-memory.log"}) {var text=Tail(Path.Combine(folder,name));if(text.Length>0)report.AppendLine($"\n--- {name} ---\n{text}");}
         AtomicWrite(Path.Combine(folder,"report.log"),report.ToString());
     }
     internal IEnumerable<string> Reports()=>Directory.Exists(Root)?Directory.EnumerateDirectories(Root).Where(p=>Guid.TryParseExact(Path.GetFileName(p),"D",out _) && File.Exists(Path.Combine(p,"report.log"))).Select(p=>Path.Combine(p,"report.log")).OrderByDescending(File.GetLastWriteTimeUtc):[];

@@ -23,6 +23,7 @@ internal static class PocketDiagnostics
     private static string? pending;
     private static MetricSubscriber? metrics;
     private static JsonObject? startupDevice;
+    private static string? activeGameLogs;
     internal static string? Pending=>pending;
     internal static void Initialize()
     {
@@ -42,6 +43,7 @@ internal static class PocketDiagnostics
     internal static string Begin(GameEntry game,InputProfile profile)
     {
         Initialize();var metadata=DeviceMetadata();
+        try {activeGameLogs=Path.Combine(TModLoaderCompatibility.SaveDirectory(game.AssemblyPath),"Logs");}catch{activeGameLogs=null;}
         metadata["game"]=game.Title;
         try {metadata["version"]=AssemblyName.GetAssemblyName(game.AssemblyPath).Version?.ToString() ?? "unknown";}catch {metadata["version"]="unknown";}
         metadata["installation"]=Path.GetFileName(Path.GetDirectoryName(game.AssemblyPath));
@@ -65,7 +67,20 @@ internal static class PocketDiagnostics
     {
         Stage("Finalizing process logs");
         try {capture?.Dispose();}catch{}finally{capture=null;}
+        try {CopyGameMemoryLog(Journal.Current);}catch(Exception e){Console.Error.WriteLine("Could not copy GC memory log: "+e.Message);}
         try {var id=Journal.Finish(code,error);if(code!=0||error!=null)pending=id;}catch(Exception e){Console.Error.WriteLine("Could not finalize diagnostic report: "+e.Message);}
+    }
+    // The CoreCLR memory monitor writes beside tML's own logs, which a raw
+    // Documents/Logs copy does not include. Copy its tail into the session folder so
+    // an exported crash explains GC pressure without browsing the game container.
+    private static void CopyGameMemoryLog(string? session)
+    {
+        if(session is null||activeGameLogs is null)return;
+        foreach(var name in new[]{"ral-coreclr-memory.log","ral-coreclr-memory.log.previous"}) {
+            var source=Path.Combine(activeGameLogs,name);if(!File.Exists(source))continue;
+            var text=PocketCrashJournal.Tail(source,256*1024);if(text.Length==0)continue;
+            PocketCrashJournal.AtomicWrite(Path.Combine(Journal.DirectoryFor(session),name),text);
+        }
     }
     internal static void Dismiss(string session){try{Journal.Handled(session);}catch(Exception e){Console.Error.WriteLine("Could not mark diagnostic report read: "+e.Message);}if(pending==session)pending=null;}
     internal static string SessionForReport(string path)=>Path.GetFileName(Path.GetDirectoryName(path))!;

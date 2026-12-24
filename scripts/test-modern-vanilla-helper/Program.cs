@@ -23,10 +23,9 @@ using(var r=Input()){
 using(var r=Input("Models/Embedded")){Check(Read(r)==null&&r.BaseStream.Position==0,"embedded font texture deferred incorrectly");}
 using(var r=Input()){r.version=4;Check(Read(r)==null&&r.BaseStream.Position==0,"legacy XNB consumed before fallback");}
 using(var r=Input("Fonts/Mouse_Text",20)){
- var texture=Read(r)!;Check(r.ContentManager.Reads==0,"font page loaded eagerly");texture.Upload!();
- Check(r.ContentManager.PageReads==1&&r.ContentManager.Reads==0,"font materialization loaded entire font");
- Check(texture.Adopted&&!texture.IsDisposed,"font page adoption failed");
- Check(texture.AdoptedWidth==16&&texture.AdoptedHeight==8,"embedded page offset lost");
+ var texture=Read(r)!;Check(r.ContentManager.Reads==0,"font page loaded through ReadAsset");
+ Check(texture.Upload==null&&r.ContentManager.PageReads==1,"font page not uploaded from the live decompressed stream");
+ Check(texture.Width==16&&texture.Height==8&&(int)texture.Format==7&&texture.LevelCount==2,"font page texture metadata wrong");
 }
 using(var r=Input(format:4)){var texture=Read(r)!;Check(texture.Format==SurfaceFormat.Color&&r.ContentManager.Reads==0,"DXT1 hardware fallback metadata wrong");}
 using(var r=Input(format:6)){var texture=Read(r)!;Check(texture.Format==SurfaceFormat.Color&&r.ContentManager.Reads==0,"DXT5 hardware fallback metadata wrong");}
@@ -43,6 +42,20 @@ try {
   Check(manager.PageReads==1&&manager.Reads==0&&texture.AdoptedWidth==16,"ReLogic source reopen failed");
  }
 } finally { File.Delete(path); }
+var fontRoot=Path.Combine(Path.GetTempPath(),"pocket-font-test-"+Guid.NewGuid().ToString("N"));
+try {
+ Directory.CreateDirectory(Path.Combine(fontRoot,"Fonts"));
+ using(var original=Input(prefix:20)) {
+  var fontPath=Path.Combine(fontRoot,"Fonts","Death_Text.xnb");
+  File.WriteAllBytes(fontPath,"XNBw"u8.ToArray().Concat(((MemoryStream)original.BaseStream).ToArray()).ToArray());
+  var manager=new StreamManager(File.OpenRead(fontPath));
+  using var r=new ContentReader(new MemoryStream(manager.Payload=original.ContentManager.Payload),"XnaAsset",manager);
+  r.BaseStream.Position=20;
+  var texture=Read(r)!;
+  Check(texture.Upload==null&&manager.PageReads==1&&texture.Width==16,"ReLogic font page was deferred instead of uploaded");
+  manager.CloseSource();
+ }
+} finally { Directory.Delete(fontRoot,true); }
 Console.WriteLine("PASS: lazy upload, mip skipping, ownership, metadata, and embedded-texture fallback");
 namespace Microsoft.Xna.Framework.Graphics{
  public class GraphicsDevice{internal IntPtr GLDevice=IntPtr.Zero;}
@@ -64,7 +77,7 @@ namespace Microsoft.Xna.Framework.Content{
  }
  public class Texture2DReader{
   protected internal Texture2D Read(ContentReader reader,Texture2D? existing){
-   reader.ReadInt32();var w=reader.ReadInt32();var h=reader.ReadInt32();reader.Owner!.PageReads++;
+   reader.ReadInt32();var w=reader.ReadInt32();var h=reader.ReadInt32();(reader.Owner??reader.ContentManager).PageReads++;
    var t=new Texture2D(new(),w,h,null);t.SourceMetadata();return t;
   }
  }

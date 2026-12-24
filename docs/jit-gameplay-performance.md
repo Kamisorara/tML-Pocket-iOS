@@ -261,3 +261,49 @@ verified, frozen XR baseline verification passed. Managed hook regressions
 pass with the same tiering configuration, including unprepared targets,
 constructors, closed generics, removal/restoration and legacy warning fallback.
 The bounded sampler is not enabled for the candidate interaction retest.
+
+
+### World-generation font OOM (build 53 to 54, 2026-12-24)
+
+Sessions 625ee31d and 06108b8f on the iPad16,8 (CoreCLR JIT, build 53) reached
+"Creating world" and failed on the first progress-screen frame with
+`TargetInvocationException -> OutOfMemoryException` in FNA
+`ContentManager.GetContentReaderFromXnb`, reached from
+`ModernVanillaTextures.ReadFontPage` through `Texture.GetTextureHandle` and
+`GraphicsDevice.ApplySamplers`. The menu rendered because its font had already
+materialized; the world-generation screen draws a larger font for the first time.
+MetricKit shows EXC_BREAKPOINT/SIGTRAP, i.e. CoreCLR's managed fail-fast, not a
+jetsam kill.
+
+All five vanilla font XNBs are LZX-compressed (flags 0x80) and expand to 20-120
+MiB each: Mouse_Text 20,692,565; Death_Text 124,333,653; Combat_Crit 38,811,262;
+Combat_Text 20,844,158; Item_Stack 20,020,821 bytes. The helper returned a
+deferred placeholder at startup, so each font page re-decompressed its whole XNB
+on first draw. Death_Text needs a contiguous 118.6 MiB LOH allocation for the
+decompressed stream plus 10.1 MiB for the compressed copy.
+
+The allocation fails even though tML reports "RAM: 4.0 GB". Under
+`DOTNET_GCHeapHardLimit` the non-region workstation GC never creates segments
+beyond the initial ones (`gc_heap::get_segment` returns NULL while
+`heap_hard_limit` is set), so the effective capacity is the initial segment
+sizes, not the global limit. With the iOS caps in `patch-coreclr-ios-jit.py`
+(256 MiB SOH, LOH = 2x SOH = 512 MiB, POH 512 MiB), the LOH must hold
+world-generation tile chunks and temporaries plus the 118.6 MiB block; after one
+full compacting GC it still did not fit. This matches the 2026-12-14 finding that
+Death_Text only passed the allocation point with a 512 MiB LOH segment.
+
+Fix in build 54: font pages are uploaded inside `TryRead` from the
+already-decompressed stream of the initial load instead of being deferred. That
+removes the second decompression and moves the large allocation to startup while
+the LOH is empty. It mirrors the Android launcher, which does not defer fonts.
+Non-font XnaAsset pages keep the deferred reopen path. The helper prints
+`[ral-vanilla-textures] font page uploaded from live stream ...` with GC
+live/committed/budget and logs heap state when a page decompression fails.
+`PocketDiagnostics.Finish` copies the `ral-coreclr-memory.log` tail into the
+session folder so a raw `Documents/Logs` export shows GC pressure.
+
+Open: the 256/512 MiB segment caps remain the real managed-heap ceiling for world
+generation and mods. If build 54 fails elsewhere in world generation, use the
+exported `ral-coreclr-memory.log` (`managed_live_mib`, `gc_committed_mib`,
+`gen2`) to size a larger iOS cap. A single 2 GiB reservation failed on this
+device on 2026-12-14, so raise SOH and LOH together and validate on device.

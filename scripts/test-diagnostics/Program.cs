@@ -24,13 +24,15 @@ try {
  var large=recovered.Begin(Metadata());for(int i=0;i<120;i++)recovered.Append("stdout",new string('x',12000));
  Check(new FileInfo(Path.Combine(recovered.DirectoryFor(large),"game-process.log")).Length<=PocketCrashJournal.LogLimit,"Current log bounded");
  Check(new FileInfo(Path.Combine(recovered.DirectoryFor(large),"game-process.log.1")).Length<=PocketCrashJournal.LogLimit,"Previous log bounded");
+ File.WriteAllText(Path.Combine(recovered.DirectoryFor(large),"ral-coreclr-memory.log"),"footprint_mib=900 managed_live_mib=300 gc_committed_mib=700 gc_budget_mib=4096");
  recovered.Finish(7);File.WriteAllText(Path.Combine(recovered.DirectoryFor(large),"passwords.json"),"NEVER EXPORT");
  var log=Path.Combine(root,"client.log");File.WriteAllText(log,"Game log contents");
  var archive=recovered.Archive(large,Path.Combine(root,"exports"),[log]);
  using(var zip=ZipFile.OpenRead(archive)){
   Check(zip.GetEntry("session.json")!=null&&zip.GetEntry("process.json")!=null&&zip.GetEntry("report.log")!=null,"Upstream bundle contract");
   Check(zip.GetEntry("game-logs/client.log")!=null&&zip.GetEntry("passwords.json")==null,"ZIP allowlist");
-  using var reader=new StreamReader(zip.GetEntry("report.log")!.Open());Check(reader.ReadToEnd().StartsWith("Game run ended unexpectedly"),"Report header retained with large logs");
+  using var reader=new StreamReader(zip.GetEntry("report.log")!.Open());var report=reader.ReadToEnd();Check(report.StartsWith("Game run ended unexpectedly"),"Report header retained with large logs");
+  Check(zip.GetEntry("ral-coreclr-memory.log")!=null&&report.Contains("gc_committed_mib=700"),"GC memory log not exported or embedded in report");
  }
  Check(recovered.Archive(large,Path.Combine(root,"exports"))==archive,"Re-export rebuilds current ZIP safely");
  try{recovered.DirectoryFor("../Worlds");throw new Exception("Traversal accepted");}catch(IOException){}
