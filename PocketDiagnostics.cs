@@ -50,7 +50,9 @@ internal static class PocketDiagnostics
         metadata["runtimeRequested"]=profile.Get("Runtime","JITless");metadata["runtime"]="not started";metadata["runtimeBackend"]="not started";
         metadata["renderer"]=profile.Get("Renderer","Automatic")+" (requested)";
 #if RAL_CORECLR_EXPERIMENT
-        metadata["jitAvailable"]=CoreClrRuntime.IsJitEnabled;
+        // The one-shot arena is acquired later, inside the JIT route. This
+        // field describes the packaged backend, not pre-launch probe state.
+        metadata["jitAvailable"]=true;
 #else
         metadata["jitAvailable"]=false;
 #endif

@@ -129,7 +129,7 @@ public static partial class PortableBridge
         var body=target.Body;original.Body=new MethodBody(original){InitLocals=body.InitLocals,MaxStackSize=body.MaxStackSize};
         foreach(var local in body.Variables)original.Body.Variables.Add(local);foreach(var handler in body.ExceptionHandlers)original.Body.ExceptionHandlers.Add(handler);
         foreach(var instruction in body.Instructions){if(instruction.Operand is ParameterDefinition p)instruction.Operand=p.Index<0?original.Body.ThisParameter:original.Parameters[p.Index];original.Body.Instructions.Add(instruction);}
-        target.Body=new MethodBody(target){InitLocals=false};
+        target.Body=new MethodBody(target){InitLocals=false,MaxStackSize=signature.Length+2};
         var holderAtTarget=Close(holder,parameters);var fieldAtTarget=new FieldReference(field.Name,field.FieldType,holderAtTarget);
         var callDelegate=new MethodReference("Invoke",invoke.ReturnType,Close(callback,parameters)){HasThis=true};foreach(var arg in invoke.Parameters)callDelegate.Parameters.Add(new ParameterDefinition(arg.ParameterType));
         MethodReference originalCall=original;

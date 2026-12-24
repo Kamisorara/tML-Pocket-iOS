@@ -12,6 +12,10 @@ public static class Target {
  public static bool Alternate;
  public static int Value()=>Slot.Current is Func<int> current?current():Body();
 }
+
+public static class WideCall {
+ public static int Sum(int a,int b,int c,int d,int e,int f,int g,int h)=>a+b+c+d+e+f+g+h;
+}
 public class Parent {public static int Constructions;public Parent(){Constructions++;}}
 public class Plain:Parent {public readonly int Number;public Plain(int number){Number=number+7;}public int Ordinary(int number)=>number+7;public int Optional(int number=7)=>number;public int Failure<T>()=>7;public T Identity<T>(T value)=>value;public int Token<T>(int value)=>typeof(T)==typeof(string)?value+7:value+8;public int Generic<T>(T value,int number)=>number+7;}
 public class Box<T> {public int Number;public Box(){}public Box(int number){Number=number+7;}public int Compute<U>(T a,U b,int number)=>number+7;}

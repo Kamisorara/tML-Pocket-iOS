@@ -307,3 +307,23 @@ generation and mods. If build 54 fails elsewhere in world generation, use the
 exported `ral-coreclr-memory.log` (`managed_live_mib`, `gc_committed_mib`,
 `gen2`) to size a larger iOS cap. A single 2 GiB reservation failed on this
 device on 2026-12-14, so raise SOH and LOH together and validate on device.
+
+### World-generation invalid wrapper (build 54 to 55, 2026-12-24)
+
+Session `5cb50a5a-cf4c-450e-bdd8-f96773c3a01d` proved that build 54 removed the
+font OOM: all font pages uploaded during content loading, including Combat_Crit;
+`managed_live_mib` stayed near 409 and `gc_committed_mib` at 450. The arena
+protocol also succeeded and CoreCLR adopted its 124 MiB core arena. Two
+6400x1800 worlds then stopped at "Full Desert" with
+`InvalidProgramException` in `DesertHive.PlaceClustersArea`.
+
+This was generated-IL validation, not an arena allocation failure. The portable
+target wrapper created a fresh method body without setting `MaxStackSize`. A
+static method with eight parameters needs nine stack slots to evaluate the
+delegate field/dup plus every argument, but Cecil emitted the default depth of
+eight. Mono's looser behavior tolerated this; CoreCLR did not. Build 55 sizes
+every wrapper at `parameter-count + 2`, adds an eight-parameter regression that
+loads and executes the generated wrapper, and packages complete native gameplay
+fonts directly in `Assets/PocketGameFonts` for game-free builds. Diagnostic
+sessions now report the packaged CoreCLR backend as `jitAvailable` instead of
+the pre-acquisition arena probe.

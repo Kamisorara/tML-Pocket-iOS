@@ -6,7 +6,7 @@
     <ApplicationId>com.ral.tmlpocketios</ApplicationId>
     <ApplicationTitle>TMLPocket</ApplicationTitle>
     <ApplicationDisplayVersion>0.1.28</ApplicationDisplayVersion>
-    <ApplicationVersion>54</ApplicationVersion>
+    <ApplicationVersion>55</ApplicationVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Reference launcher sources are retained for porting, never compiled into this app. -->
@@ -38,7 +38,6 @@
     <LinkerArgument Include="-Wl,-export_dynamic" />
     <BundleResource Include="Assets/**/*;LICENSE" />
     <BundleResource Include="scripts/stikdebug/*.js" LogicalName="JIT/%(Filename)%(Extension)" />
-    <BundleResource Include=".artifacts/native-gameplay-fonts/**/*" LogicalName="Assets/PocketGameFonts/%(RecursiveDir)%(Filename)%(Extension)" />
     <BundleResource Include="scripts/legacy-baseline.json" LogicalName="Assets/legacy-baseline.json" />
   </ItemGroup>
   <PropertyGroup Condition="'$(TerrariaAotDirectory)' != ''">
