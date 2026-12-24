@@ -1,5 +1,7 @@
 # Native game installation
 
+The native Games page accepts a ZIP archive or a folder through the same import action. ZIP extraction reuses the installer's path, link, duplicate-entry, entry-count and size checks. A ZIP may contain Terraria files at its root or inside one wrapper folder; a recognized Terraria resource installs as `Documents/Games/Terraria`. Existing final game folders are never overwritten, and staged extraction is removed if import fails.
+
 Games → Terraria supports Steam account/password authentication, Steam Guard email/device codes, mobile-app confirmation, reconnect, ownership checks, and verified macOS depot downloads. The password is never persisted. Opting into “Remember this account” stores only the account and refresh token in iOS Keychain; neither is included in UI snapshots. Signing out removes the saved session.
 
 Steam version selection comes from the app's available public, non-password-protected branches. The selected build's depot manifest IDs are pinned before download. The advanced JSON field can override a manifest for a depot in that branch; ownership and Steam manifest authorization still apply. Steam does not expose a full historical patch catalog through this API. Every completed depot file is SHA-1 checked before installation.

@@ -1,5 +1,6 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.IO.Compression;
 using System.Text.Json;
 using Foundation;
 
@@ -66,6 +67,68 @@ internal static class GameLibrary
                 try
                 {
                     CopyGameFolder(source, staging);
+                }
+                catch (Exception failure)
+                {
+                    importError = failure;
+                }
+            });
+            if (importError is not null)
+                throw new IOException(importError.Message, importError);
+            if (error is not null)
+                throw new IOException(error.LocalizedDescription);
+        }
+        finally
+        {
+            if (scoped) url.StopAccessingSecurityScopedResource();
+            if (Directory.Exists(staging))
+                Directory.Delete(staging, recursive: true);
+        }
+    }
+
+    public static void ImportArchive(NSUrl url)
+    {
+        var archiveName = url.LastPathComponent ?? "";
+        if (!Path.GetExtension(archiveName).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Choose a game ZIP file.");
+
+        bool scoped = url.StartAccessingSecurityScopedResource();
+        var staging = Path.Combine(Path.GetDirectoryName(Root)!, $".import-{Guid.NewGuid():N}");
+        var payload = Path.Combine(staging, "payload");
+        try
+        {
+            Directory.CreateDirectory(payload);
+            using var coordinator = new NSFileCoordinator();
+            Exception? importError = null;
+            coordinator.CoordinateRead(url, NSFileCoordinatorReadingOptions.WithoutChanges, out var error, source =>
+            {
+                try
+                {
+                    var sourcePath = source.Path ?? throw new IOException("Files returned no ZIP path.");
+                    if (!Path.GetExtension(sourcePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Choose a game ZIP file.");
+
+                    string prefix;
+                    using (var archive = ZipFile.OpenRead(sourcePath))
+                        prefix = GameArchiveImport.RootPrefix(archive.Entries.Select(entry => entry.FullName));
+                    Stores.GameInstallFiles.Extract(sourcePath, payload, CancellationToken.None)
+                        .GetAwaiter().GetResult();
+
+                    var entryName = prefix.Length == 0
+                        ? Path.GetFileNameWithoutExtension(sourcePath)
+                        : prefix[..^1];
+                    var destinationName = GameArchiveImport.IsTerrariaRoot(payload) ? "Terraria" : entryName;
+                    if (destinationName is null or "" or "." or ".." || destinationName != Path.GetFileName(destinationName) ||
+                        destinationName.Contains(':') || destinationName.StartsWith('.'))
+                        throw new IOException("The ZIP does not contain a usable game name.");
+
+                    var destination = Path.Combine(Root, destinationName);
+                    if (Directory.Exists(destination) || File.Exists(destination))
+                        throw new IOException($"A folder named “{destinationName}” already exists in Games.");
+                    if (!ReadEntries(payload).Any())
+                        throw new IOException("Choose the ZIP containing the game's managed .dll or .exe.");
+
+                    Directory.Move(payload, destination);
                 }
                 catch (Exception failure)
                 {

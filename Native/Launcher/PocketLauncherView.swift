@@ -361,7 +361,7 @@ struct PocketLauncherView: View {
                 Text(gameTab == "Terraria" ? "Terraria game management" : "tModLoader versions").font(.headline)
                 Spacer()
                 Button { model.send("refresh") } label: { Image(systemName: "arrow.clockwise") }.frame(width: 44, height: 44).accessibilityLabel(launcherText("Refresh library"))
-                action(launcherText("Import folder"), icon: "plus", type: "importFolder").disabled(PocketStoreState.read(model).working == true)
+                action(launcherText("Import ZIP / folder"), icon: "plus", type: "importFolder").disabled(PocketStoreState.read(model).working == true)
             }
             PocketStorePanel(model:model,kind:gameTab=="Terraria" ? "terraria":"tml").id(gameTab)
             HStack {
@@ -370,7 +370,7 @@ struct PocketLauncherView: View {
                 Text(launcherText("{value} installed", value: String(model.state.games.count))).foregroundStyle(palette.muted)
             }
             if model.state.games.isEmpty {
-                empty(launcherText("No imported games"), icon: "gamecontroller", detail: launcherText("Import a folder containing the executable and its content."))
+                empty(launcherText("No imported games"), icon: "gamecontroller", detail: launcherText("Import a ZIP or folder containing the executable and its content."))
             } else {
                 panel {
                     VStack(spacing: 0) {
@@ -558,7 +558,7 @@ struct PocketLauncherView: View {
                         Text(launcherText("Game directory")).font(.headline)
                         Text(model.state.dataLocation).font(.system(size: 12)).textSelection(.enabled)
                         Text("Open Files → On My iPhone/iPad → \(model.state.name). Saves and mods remain in their existing locations.").font(.caption).foregroundStyle(palette.muted)
-                        action(launcherText("Import game folder"), icon: "folder.badge.plus", type: "importFolder")
+                        action(launcherText("Import game ZIP / folder"), icon: "folder.badge.plus", type: "importFolder")
                         action(launcherText("Refresh library"), icon: "arrow.clockwise", type: "refresh")
                     }.padding(16)
                 }
@@ -733,7 +733,7 @@ struct PocketLauncherView: View {
                         asset("terraria.png").frame(width: 32, height: 32)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(launcherText("Terraria assets")).font(.system(size: 12, weight: .semibold))
-                            Text(launcherText("Imported game folders")).font(.system(size: 10)).foregroundStyle(palette.muted)
+                            Text(launcherText("Imported games")).font(.system(size: 10)).foregroundStyle(palette.muted)
                         }
                         Image(systemName: "chevron.right").font(.caption)
                     }

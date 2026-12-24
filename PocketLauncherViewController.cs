@@ -366,15 +366,17 @@ internal sealed partial class PocketLauncherViewController : UIViewController
     private void PickFolder()
     {
         if (picker is not null || PresentedViewController is not null) return;
-        picker = new UIDocumentPickerViewController([UTTypes.Folder], asCopy: false);
+        var zip = UTType.CreateFromIdentifier("public.zip-archive") ?? UTTypes.Archive;
+        picker = new UIDocumentPickerViewController([UTTypes.Folder, zip], asCopy: false);
         picker.WasCancelled += (_, _) => picker = null;
         picker.DidPickDocumentAtUrls += async (_, selection) =>
         {
             picker = null;
             if (selection.Urls.FirstOrDefault() is not { } url) return;
-            SetBusy(true, "Importing game folder…");
-            try { await Task.Run(() => GameLibrary.Import(url)); }
-            catch (Exception error) { ShowMessage("Couldn’t import folder", error.Message); }
+            var isZip = Path.GetExtension(url.Path ?? "").Equals(".zip", StringComparison.OrdinalIgnoreCase);
+            SetBusy(true, isZip ? "Importing game ZIP…" : "Importing game folder…");
+            try { await Task.Run(() => { if (isZip) GameLibrary.ImportArchive(url); else GameLibrary.Import(url); }); }
+            catch (Exception error) { ShowMessage("Couldn’t import game", error.Message); }
             finally { SetBusy(false); Reload(); }
         };
         PresentViewController(picker, true, null);

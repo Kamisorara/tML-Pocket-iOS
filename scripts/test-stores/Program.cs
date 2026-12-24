@@ -45,6 +45,28 @@ try {
  foreach(var path in new[]{"../escape","/absolute","a/../b","C:/drive"})try{GameInstallFiles.SafePath(root,path);throw new Exception("Unsafe path accepted");}catch(IOException){}
  string zipPath=Path.Combine(root,"malicious.zip");using(var zip=ZipFile.Open(zipPath,ZipArchiveMode.Create)){using var entry=zip.CreateEntry("../escaped").Open();entry.WriteByte(1);}try{await GameInstallFiles.Extract(zipPath,Path.Combine(root,"extract"),default);throw new Exception("ZIP traversal accepted");}catch(IOException){}
  {
+  string rootPackage=Path.Combine(root,"root-game.zip"),wrappedPackage=Path.Combine(root,"wrapped-game.zip");
+  using(var zip=ZipFile.Open(rootPackage,ZipArchiveMode.Create)) {
+   using(var entry=zip.CreateEntry("Terraria.exe").Open())entry.WriteByte(1);
+   using(var entry=zip.CreateEntry("Content/Images/fixture.xnb").Open())entry.WriteByte(1);
+   using(var entry=zip.CreateEntry(".pocket-install.json").Open())entry.WriteByte(1);
+  }
+  using(var archive=ZipFile.OpenRead(rootPackage)) {
+   Check(GameArchiveImport.RootPrefix(archive.Entries.Select(entry=>entry.FullName))=="","Rooted Terraria ZIP was not recognized");
+   await GameInstallFiles.Extract(rootPackage,Path.Combine(root,"root-payload"),default);
+   Check(GameArchiveImport.IsTerrariaRoot(Path.Combine(root,"root-payload")),"Extracted rooted Terraria ZIP did not validate");
+   Check(File.Exists(Path.Combine(root,"root-payload",".pocket-install.json")),"ZIP metadata was not preserved");
+  }
+  using(var zip=ZipFile.Open(wrappedPackage,ZipArchiveMode.Create)) {
+   using(var entry=zip.CreateEntry("Terraria/Terraria.exe").Open())entry.WriteByte(1);
+   using(var entry=zip.CreateEntry("Terraria/Content/Images/fixture.xnb").Open())entry.WriteByte(1);
+   using(var entry=zip.CreateEntry("Terraria/.pocket-install.json").Open())entry.WriteByte(1);
+  }
+  using(var archive=ZipFile.OpenRead(wrappedPackage))Check(GameArchiveImport.RootPrefix(archive.Entries.Select(entry=>entry.FullName))=="Terraria/","Single wrapper folder was not flattened");
+  using(var archive=ZipFile.OpenRead(rootPackage))Check(GameArchiveImport.RootPrefix(archive.Entries.Select(entry=>entry.FullName).Append("Other.dll"))=="","Ambiguous ZIP roots must not flatten");
+  Console.WriteLine("PASS ZIP game import: rooted/wrapper recognition, metadata retention and ambiguous-root rejection");
+ }
+ {
   string package = Path.Combine(root, "steam-version-fixture");
   Directory.CreateDirectory(Path.Combine(package, "Content", "Images"));
   File.WriteAllText(Path.Combine(package, "Content", "Images", "fixture.xnb"), "fixture");
