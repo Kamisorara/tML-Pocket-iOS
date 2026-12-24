@@ -95,10 +95,39 @@ def main():
     parser.add_argument('--app', type=Path)
     parser.add_argument('--game-source', type=Path)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--game-free-only', action='store_true',
+                        help='Package the dual-runtime app without a bundled game input')
     parser.add_argument('--debug-bundled', action='store_true', help='Package an app already containing the pinned local Terraria 1.3 debug payload (JITless or dual runtime)')
     args = parser.parse_args()
     if args.verify_input:
         verify_input(args.verify_input)
+        return
+    if args.game_free_only:
+        if args.game_source:
+            parser.error('--game-free-only cannot be combined with --game-source')
+        if not args.app or not args.output:
+            parser.error('--game-free-only requires --app and --output')
+        channels = json.loads((ROOT / 'scripts/launcher-channels.json').read_text())['preview']
+        info = plistlib.loads((args.app / 'Info.plist').read_bytes())
+        if info['CFBundleIdentifier'] != channels['bundle_id'] or info['CFBundleDisplayName'] != channels['name']:
+            raise ValueError('Game-free packages must retain the Preview identity')
+        if not (args.app / 'Frameworks/CoreCLR/libcoreclr.dylib').is_file():
+            raise ValueError('Expected the dual JIT/JITless Preview build')
+        if (args.app / 'BundledGames').exists():
+            raise ValueError('Game-free-only packaging requires a game-free build input')
+        args.output.mkdir(parents=True, exist_ok=True)
+        version = info['CFBundleShortVersionString']
+        build = info['CFBundleVersion']
+        output = args.output / f'tModLoader-Preview-{version}-{build}-game-free.ipa'
+        with tempfile.TemporaryDirectory(prefix='ral-game-free-') as temporary:
+            app = Path(temporary) / 'Payload' / args.app.name
+            app.parent.mkdir()
+            shutil.copytree(args.app, app)
+            stage_jit_script(app)
+            package(app, output)
+        (args.output / 'SHA256SUMS.txt').write_text(
+            f'{hashlib.sha256(output.read_bytes()).hexdigest()}  {output.name}\n')
+        print('Packaged game-free dual-runtime Preview:', output)
         return
     if args.debug_bundled:
         if not args.app or not args.output:

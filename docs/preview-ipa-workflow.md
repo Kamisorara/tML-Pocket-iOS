@@ -53,7 +53,10 @@ No additional repository secrets are needed: the download uses the built-in
 `GITHUB_TOKEN`. Both the build and publishing jobs require `contents: write`:
 GitHub only exposes draft releases to callers with push access, so a read-only
 build token reports `release not found` even when the draft exists. Checkout
-does not persist credentials. Keep the input release as a draft.
+does not persist credentials. Keep the input release as a draft. Leave the
+bundled-game input disabled to build a smaller game-free dual-runtime IPA for
+launcher, JIT acquisition and native probe testing; import game files after
+installation.
 Fork pull requests do not run this workflow. A missing or
 incorrect seed input fails the build before compiling the runtime.
 

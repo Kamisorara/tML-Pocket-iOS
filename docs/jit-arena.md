@@ -18,6 +18,9 @@ Baseline branch: `main` at `bfe411d` ("Improve mobile controls and texture memor
   to retain the old LLDB authorization path as a temporary A/B fallback.
 - Device validation is still pending. Do not start Phase 3 until the
   StikDebug acquisition and post-detach 42/43 probe pass on hardware.
+- The Preview workflow has a game-free mode for device acquisition/probe
+  validation. Bundled IPAs still require the private `preview-base.ipa`
+  draft-release input.
 
 ## Goal
 
