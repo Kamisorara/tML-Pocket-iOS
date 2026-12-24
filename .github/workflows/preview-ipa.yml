@@ -54,6 +54,7 @@ jobs:
           dotnet workload install ios --version 10.0.100
           test "$(uname -m)" = arm64
       - name: Download pinned bundled-game input
+        if: ${{ inputs.include_bundled_game == true }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -65,14 +66,6 @@ jobs:
               exit 1
             }
           python3 scripts/package-preview-prerelease.py --verify-input .artifacts/preview-inputs/preview-base.ipa
-      # Game-free IPAs still need the two launcher font pages extracted from
-      # the private pinned input. The staged payload is never added to the app.
-      - name: Stage pinned font source
-        run: |
-          python3 scripts/prepare-debug-preview.py \
-            --source .artifacts/preview-inputs/preview-base.ipa \
-            --output .artifacts/debug-preview/staged
-          python3 scripts/prepare-gameplay-assets.py
       - name: Restore compiled CoreCLR framework
         id: coreclr
         uses: actions/cache@v4

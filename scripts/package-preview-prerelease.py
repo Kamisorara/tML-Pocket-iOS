@@ -116,8 +116,6 @@ def main():
             raise ValueError('Game-free packages must retain the Preview identity')
         if not (args.app / 'Frameworks/CoreCLR/libcoreclr.dylib').is_file():
             raise ValueError('Expected the dual JIT/JITless Preview build')
-        if not (args.app / 'Assets/PocketGameFonts').is_dir():
-            raise ValueError('Expected the native gameplay font assets')
         if (args.app / 'BundledGames').exists():
             raise ValueError('Game-free-only packaging requires a game-free build input')
         args.output.mkdir(parents=True, exist_ok=True)
