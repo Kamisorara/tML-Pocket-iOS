@@ -51,7 +51,7 @@ jobs:
           dotnet --info
           test "$(dotnet --version)" = '10.0.100'
           brew install cmake ninja pkg-config icu4c
-          dotnet workload install ios --version 10.0.100
+          dotnet workload install ios --version 26.5.10318
           test "$(uname -m)" = arm64
       - name: Download pinned bundled-game input
         if: ${{ inputs.include_bundled_game == true }}
