@@ -361,7 +361,7 @@ struct PocketLauncherView: View {
                 Text(gameTab == "Terraria" ? "Terraria game management" : "tModLoader versions").font(.headline)
                 Spacer()
                 Button { model.send("refresh") } label: { Image(systemName: "arrow.clockwise") }.frame(width: 44, height: 44).accessibilityLabel(launcherText("Refresh library"))
-                action(launcherText("Import ZIP / folder"), icon: "plus", type: "importFolder").disabled(PocketStoreState.read(model).working == true)
+                action(launcherText("Import ZIP"), icon: "doc.badge.plus", type: "importZip").disabled(PocketStoreState.read(model).working == true)
             }
             PocketStorePanel(model:model,kind:gameTab=="Terraria" ? "terraria":"tml").id(gameTab)
             HStack {
@@ -370,7 +370,7 @@ struct PocketLauncherView: View {
                 Text(launcherText("{value} installed", value: String(model.state.games.count))).foregroundStyle(palette.muted)
             }
             if model.state.games.isEmpty {
-                empty(launcherText("No imported games"), icon: "gamecontroller", detail: launcherText("Import a ZIP or folder containing the executable and its content."))
+                empty(launcherText("No imported games"), icon: "gamecontroller", detail: launcherText("Import a ZIP containing the executable and its content."))
             } else {
                 panel {
                     VStack(spacing: 0) {
@@ -558,7 +558,7 @@ struct PocketLauncherView: View {
                         Text(launcherText("Game directory")).font(.headline)
                         Text(model.state.dataLocation).font(.system(size: 12)).textSelection(.enabled)
                         Text("Open Files → On My iPhone/iPad → \(model.state.name). Saves and mods remain in their existing locations.").font(.caption).foregroundStyle(palette.muted)
-                        action(launcherText("Import game ZIP / folder"), icon: "folder.badge.plus", type: "importFolder")
+                        action(launcherText("Import game ZIP"), icon: "doc.badge.plus", type: "importZip")
                         action(launcherText("Refresh library"), icon: "arrow.clockwise", type: "refresh")
                     }.padding(16)
                 }
@@ -754,7 +754,7 @@ struct PocketLauncherView: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.edge, lineWidth: 2))
             }.buttonStyle(.plain).frame(maxWidth: portrait ? .infinity : 220).accessibilityIdentifier("launch.selectGame")
             Button {
-                if selected == nil { model.send("importFolder") }
+                if selected == nil { model.send("importZip") }
                 else { model.send("launch") }
             } label: {
                 Label(selected == nil ? "Prepare" : "Launch", systemImage: selected == nil ? "plus" : "play.fill")

@@ -138,8 +138,8 @@ internal sealed partial class PocketLauncherViewController : UIViewController
         switch (type)
         {
             case "refresh": RefreshLibrary(); break;
-            case "importFolder" when storeTransfer is not null: throw new IOException("Wait for the game installation to finish, or cancel it before importing.");
-            case "importFolder": PickFolder(); break;
+            case "importZip" when storeTransfer is not null: throw new IOException("Wait for the game installation to finish, or cancel it before importing.");
+            case "importZip": PickZip(); break;
             case "workshopQuery": QueryWorkshop(value); break;
             case "workshopDetails": QueryWorkshop(string.IsNullOrEmpty(value)?"{}":value,id); break;
             case "workshopDownload": DownloadWorkshop(id,value=="dependencies",value is "packs" or "worlds"?value:"mods"); break;
@@ -363,23 +363,37 @@ internal sealed partial class PocketLauncherViewController : UIViewController
         PresentViewController(new UINavigationController(report){ModalPresentationStyle=UIModalPresentationStyle.PageSheet},true,null);
     }
 
-    private void PickFolder()
+    private void PickZip()
     {
         if (picker is not null || PresentedViewController is not null) return;
-        var zip = UTType.CreateFromIdentifier("public.zip-archive") ?? UTTypes.Archive;
-        picker = new UIDocumentPickerViewController([UTTypes.Folder, zip], asCopy: false);
+        // Keep this picker file-only. Adding UTTypes.Folder lets Files enter a
+        // ZIP as a directory instead of returning the archive for import.
+        var zip = UTType.CreateFromIdentifier("public.zip-archive") ?? UTTypes.Data;
+        picker = new UIDocumentPickerViewController([zip], asCopy: true);
         picker.WasCancelled += (_, _) => picker = null;
         picker.DidPickDocumentAtUrls += async (_, selection) =>
         {
             picker = null;
             if (selection.Urls.FirstOrDefault() is not { } url) return;
-            var isZip = Path.GetExtension(url.Path ?? "").Equals(".zip", StringComparison.OrdinalIgnoreCase);
-            SetBusy(true, isZip ? "Importing game ZIP…" : "Importing game folder…");
-            try { await Task.Run(() => { if (isZip) GameLibrary.ImportArchive(url); else GameLibrary.Import(url); }); }
-            catch (Exception error) { ShowMessage("Couldn’t import game", error.Message); }
+            SetBusy(true, "Importing game ZIP…");
+            try
+            {
+                await Task.Run(() => GameLibrary.ImportArchive(url));
+                CleanupImportCopy(url);
+            }
+            catch (Exception error) { ShowMessage("Couldn’t import game ZIP", error.Message); }
             finally { SetBusy(false); Reload(); }
         };
         PresentViewController(picker, true, null);
+    }
+
+    private static void CleanupImportCopy(NSUrl url)
+    {
+        // asCopy:true gives us an app-owned copy. Remove it only after the
+        // archive has been committed so a 650 MB ZIP is not retained twice.
+        var path = url.Path;
+        if (path is null || !path.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase)) return;
+        try { File.Delete(path); } catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException) { }
     }
 
     private void ChooseModImportTarget() {

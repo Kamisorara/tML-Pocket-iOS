@@ -6,7 +6,7 @@
     <ApplicationId>com.ral.tmlpocketios</ApplicationId>
     <ApplicationTitle>TMLPocket</ApplicationTitle>
     <ApplicationDisplayVersion>0.1.28</ApplicationDisplayVersion>
-    <ApplicationVersion>50</ApplicationVersion>
+    <ApplicationVersion>51</ApplicationVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Reference launcher sources are retained for porting, never compiled into this app. -->
