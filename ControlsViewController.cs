@@ -77,7 +77,7 @@ internal sealed class ControlsViewController(InputProfile profile, bool terraria
             if (id == "HDR")
                 alert.Message = "Automatic preserves brighter world lighting on HDR-capable displays using Metal. The HUD stays at normal brightness. Other displays use SDR. Takes effect next launch.";
             if (id == "Runtime")
-                alert.Message = "JIT requires the Mac JIT debugger helper to stay connected. JITless works without a debugger. Takes effect next game launch.";
+                alert.Message = "JIT uses one StikDebug launch with the bundled tml-jit26.js script. JITless works without a debugger. Takes effect next game launch.";
             if (id == "RenderScale")
                 alert.Message = "Percentages use the screen's native density in both JIT and JITless. Custom sets exact pixels per point. Takes effect next game launch.";
             string[] options = id switch

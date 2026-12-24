@@ -666,12 +666,27 @@ struct PocketLauncherView: View {
         panel {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    settingCopy(launcherText("Game runtime"), model.state.jitEnabled ? launcherText("JIT enabled") : model.state.runtime == "JIT" ? launcherText("JIT selected · waiting for device/helper") : launcherText("JITless selected"))
+                    settingCopy(launcherText("Game runtime"), model.state.jitEnabled ? launcherText("JIT enabled") : model.state.runtime == "JIT" ? launcherText("JIT selected · use StikDebug") : launcherText("JITless selected"))
                     Picker(launcherText("Runtime"), selection: Binding(get: { model.state.runtime }, set: { model.send("runtime", value: $0) })) {
                         ForEach(model.state.runtimeModes, id: \.self) { Text($0).tag($0) }
                     }.labelsHidden().disabled(selected == nil).accessibilityIdentifier("runtime.mode")
                 }.padding(16)
-                Text(model.state.runtimeNote).font(.caption).foregroundStyle(palette.muted).padding(.horizontal, 16).padding(.bottom, 16)
+                HStack(alignment: .center, spacing: 12) {
+                    Text(model.state.runtimeNote)
+                        .font(.caption)
+                        .foregroundStyle(palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let jitScript = Bundle.main.url(forResource: "tml-jit26", withExtension: "js", subdirectory: "JIT") {
+                        ShareLink(item: jitScript) {
+                            Image(systemName: "square.and.arrow.up")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Share tml-jit26.js")
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
             }
         }
     }

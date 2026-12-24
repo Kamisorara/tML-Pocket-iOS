@@ -43,6 +43,18 @@ def add_game(ipa, app):
                 target.chmod(mode)
 
 
+def stage_jit_script(app):
+    source = ROOT / 'scripts/stikdebug/tml-jit26.js'
+    target = app / 'JIT' / source.name
+    if not target.is_file():
+        raise ValueError('The app must bundle JIT/tml-jit26.js')
+    expected = hashlib.sha256(source.read_bytes()).hexdigest()
+    actual = hashlib.sha256(target.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError('Bundled tml-jit26.js does not match the repository script')
+    (target.parent / f'{target.name}.sha256').write_text(expected + '\n')
+
+
 def sign_for_sideloading(app):
     # No developer identity, team ID, device UDIDs or signing secrets in releases.
     for profile in app.rglob('embedded.mobileprovision'):
@@ -105,6 +117,7 @@ def main():
             app = Path(temporary) / 'Payload' / args.app.name
             app.parent.mkdir()
             shutil.copytree(args.app, app)
+            stage_jit_script(app)
             pending = output.with_suffix('.ipa.pending')
             if pending.exists():
                 raise FileExistsError(pending)
@@ -136,6 +149,7 @@ def main():
         app = Path(temporary) / 'Payload' / args.app.name
         app.parent.mkdir()
         shutil.copytree(args.app, app)
+        stage_jit_script(app)
         for variant in ('game-free', 'bundled'):
             if variant == 'bundled':
                 add_game(args.game_source, app)

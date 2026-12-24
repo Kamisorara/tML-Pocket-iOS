@@ -5,6 +5,20 @@ Repository: `Kamisorara/tML-Pocket-iOS`
 Checkout: `D:\Data\Code\reverse\Terraria_ios_port\tML-Pocket-iOS`  
 Baseline branch: `main` at `bfe411d` ("Improve mobile controls and texture memory")
 
+## Implementation status
+
+- Branch: `jit-arena`.
+- Phase 1/2 scaffolding is implemented on this branch.
+- `scripts/stikdebug/tml-jit26.js` serves exactly one 128 MiB `_M...,rx`
+  request, blesses every 16 KiB page, and answers the detach call.
+- `Native/CoreClrJitArena.c` performs the live-debugger checks, native brk
+  trampolines, RW alias, detach, 42/43 probe, and `RAL_*` handoff. The
+  CoreCLR allocator patch remains untouched.
+- Arena acquisition is the default dual-runtime path. Set `RAL_JIT_LLDB=1`
+  to retain the old LLDB authorization path as a temporary A/B fallback.
+- Device validation is still pending. Do not start Phase 3 until the
+  StikDebug acquisition and post-detach 42/43 probe pass on hardware.
+
 ## Goal
 
 Replace the current experimental LLDB/code-pool CoreCLR JIT authorization with a

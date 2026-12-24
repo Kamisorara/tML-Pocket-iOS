@@ -76,8 +76,11 @@ jobs:
           dotnet build scripts/coreclr-game-host/CoreClrGameHost.csproj -c Release
           cp scripts/coreclr-game-host/bin/Release/net10.0/RAL.CoreClrHost.dll .artifacts/coreclr-experiment/managed/
           xcrun clang -target arm64-apple-ios16.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
-            -O2 -fvisibility=default -c Native/CoreClrHost.c -o .artifacts/coreclr-experiment/CoreClrHost.o
-          xcrun ar rcs .artifacts/coreclr-experiment/libralcoreclrhost.a .artifacts/coreclr-experiment/CoreClrHost.o
+            -O2 -fvisibility=default -I Native -c Native/CoreClrHost.c -o .artifacts/coreclr-experiment/CoreClrHost.o
+          xcrun clang -target arm64-apple-ios16.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -O2 -fvisibility=default -I Native -c Native/CoreClrJitArena.c -o .artifacts/coreclr-experiment/CoreClrJitArena.o
+          xcrun ar rcs .artifacts/coreclr-experiment/libralcoreclrhost.a \
+            .artifacts/coreclr-experiment/CoreClrHost.o .artifacts/coreclr-experiment/CoreClrJitArena.o
       - name: Build Preview with JIT and JITless
         run: |
           bash scripts/build-ios.sh ios-arm64 --artifacts-path "$PWD/.artifacts/preview-ci" \

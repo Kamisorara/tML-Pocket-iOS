@@ -24,6 +24,9 @@ cp "$source_dir/artifacts/bin/native/net10.0-ios-Release-arm64/"*.dylib "$stage/
 cp "$source_dir/LICENSE.TXT" "$source_dir/THIRD-PARTY-NOTICES.TXT" "$stage/managed/"
 sdk_path=$(xcrun --sdk iphoneos --show-sdk-path)
 xcrun clang -target arm64-apple-ios16.0 -isysroot "$sdk_path" -O2 -fvisibility=default \
-    -c Native/CoreClrHost.c -o "$stage/CoreClrHost.o"
-xcrun ar rcs "$stage/libralcoreclrhost.a" "$stage/CoreClrHost.o"
+    -c Native/CoreClrHost.c -o "$stage/CoreClrHost.o" \
+    -I Native
+xcrun clang -target arm64-apple-ios16.0 -isysroot "$sdk_path" -O2 -fvisibility=default \
+    -c Native/CoreClrJitArena.c -o "$stage/CoreClrJitArena.o"
+xcrun ar rcs "$stage/libralcoreclrhost.a" "$stage/CoreClrHost.o" "$stage/CoreClrJitArena.o"
 echo "Staged CoreCLR experiment: $stage"

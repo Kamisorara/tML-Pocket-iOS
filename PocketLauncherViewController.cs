@@ -192,9 +192,9 @@ internal sealed partial class PocketLauncherViewController : UIViewController
         get
         {
 #if RAL_CORECLR_EXPERIMENT
-            return "JIT is included. Connect the Mac JIT helper before launching with JIT. Selecting JIT does not activate it. Restart Preview before switching runtimes after playing.";
+            return "JIT is included. Launch Preview from StikDebug with the bundled tml-jit26.js script. Restart Preview before switching runtimes after playing.";
 #elif RAL_SIMULATOR
-            return "JIT requires the physical-device build and Mac JIT helper. Your choice is saved; use JITless to play in the simulator.";
+            return "JIT requires a physical-device StikDebug launch with tml-jit26.js. Your choice is saved; use JITless to play in the simulator.";
 #else
             return "This package does not include the JIT backend. Install the dual-runtime Preview build to play with JIT. Your runtime choice is saved.";
 #endif

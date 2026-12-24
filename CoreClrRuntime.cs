@@ -32,8 +32,6 @@ internal static class CoreClrRuntime
         Trace("entering JIT route for " + game.AssemblyPath);
         if (!TModLoaderCompatibility.IsPrepared(game.AssemblyPath))
             throw new NotSupportedException("JIT requires a prepared tModLoader installation.");
-        if (CanStart() != 1)
-            throw new InvalidOperationException("Connect the JIT debugger helper before playing with JIT, or select JITless in Controls.");
         PocketDiagnostics.Runtime("JIT","CoreCLR",null);
         sessions.RecordStart(jit: true);
         controls.UpdateDisplay = Update;

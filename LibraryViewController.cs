@@ -154,7 +154,7 @@ internal sealed class LibraryViewController : UITableViewController
         ConfigureRuntimeButton(jitlessButton, "JITless", selected == "JITless", supported.Length > 0);
         runtimeNote.Text = supported.Length == 0 ? "Import a Legacy game to choose its runtime." :
             !available ? "This build supports JITless play." :
-            selected == "JIT" && !enabled ? "JIT selected. Connect the Mac JIT helper before playing." :
+            selected == "JIT" && !enabled ? "JIT selected. Launch from StikDebug with tml-jit26.js before playing." :
             selected is null ? "Choose a runtime for your Legacy games." : $"Legacy games will use {selected}.";
         View?.SetNeedsLayout();
     }

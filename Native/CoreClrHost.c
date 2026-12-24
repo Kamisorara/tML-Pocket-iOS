@@ -10,6 +10,7 @@
 #include <os/proc.h>
 #include "CoreClrMemoryBudget.h"
 #include "CoreClrMainProfile.h"
+#include "CoreClrJitArena.h"
 
 // Change only validated IL data in a private COW mapping; never alter its file
 // or writable/executable native code. The JIT has not compiled this method yet.
@@ -82,6 +83,7 @@ __attribute__((noinline, used)) void RAL_CoreClrProbeReady(void* memory, size_t 
 int RAL_CoreClrCanStart(void);
 int RAL_CoreClrCanStart(void)
 {
+    if (RAL_JitArenaEnabled()) return RAL_JitArenaReady() ? 1 : 0;
     typedef int (*Csops)(pid_t, unsigned int, void*, size_t);
     Csops csops = (Csops)dlsym(RTLD_DEFAULT, "csops");
     uint32_t flags = 0;
@@ -99,7 +101,10 @@ int RAL_CoreClrSelfTest(const char* executable, const char* runtime, const char*
 static int initialize_runtime(const char* executable, const char* runtime, const char* managed)
 {
     if (host) return 0;
-    if (!RAL_CoreClrCanStart()) return -100;
+    if (RAL_JitArenaEnabled()) {
+        if (!RAL_JitArenaAcquire()) return -100;
+    }
+    else if (!RAL_CoreClrCanStart()) return -100;
     uint64_t footprint, headroom;
     RAL_CoreClrMemorySnapshot(&footprint, &headroom);
     heapBudget = RAL_CoreClrChooseHeapBudget(footprint, headroom);
