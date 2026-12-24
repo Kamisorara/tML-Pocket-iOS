@@ -71,7 +71,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .artifacts/coreclr-experiment
-          key: preview-coreclr-v1-${{ runner.os }}-${{ runner.arch }}-${{ vars.PREVIEW_XCODE_VERSION || '26.0.1' }}-${{ hashFiles('scripts/prepare-dotnet-runtime.sh', 'scripts/build-coreclr-ios-jit.sh', 'scripts/patch-coreclr-ios-jit.py', 'scripts/coreclr-ios-code-pool.inc', 'scripts/prepare-coreclr-framework.sh', 'scripts/stage-coreclr-experiment.sh') }}
+          key: preview-coreclr-v2-arena-${{ runner.os }}-${{ runner.arch }}-${{ vars.PREVIEW_XCODE_VERSION || '26.0.1' }}-${{ hashFiles('scripts/prepare-dotnet-runtime.sh', 'scripts/build-coreclr-ios-jit.sh', 'scripts/patch-coreclr-ios-jit.py', 'scripts/stage-coreclr-experiment.sh') }}
       - name: Build pinned CoreCLR runtime
         if: steps.coreclr.outputs.cache-hit != 'true'
         run: |

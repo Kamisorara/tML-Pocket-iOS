@@ -159,7 +159,7 @@ static int initialize_runtime(const char* executable, const char* runtime, const
     setenv("DOTNET_TC_CallCounting", "1", 1);
     setenv("DOTNET_TC_OnStackReplacement", "1", 1);
     fprintf(stderr, "RAL CoreCLR: quick first-pass JIT with background hot-method optimization\n");
-    setenv("DOTNET_ReadyToRun", "1", 1);
+    setenv("DOTNET_ReadyToRun", "0", 1);
     setenv("DOTNET_PELoader_DisableMapping", "1", 1);
     int status = initialize(executable, "RAL.GameJit", 5, keys, values, &host, &domain);
     free(assemblies);

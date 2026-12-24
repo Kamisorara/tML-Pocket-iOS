@@ -13,11 +13,19 @@ Baseline branch: `main` at `bfe411d` ("Improve mobile controls and texture memor
   request, blesses every 16 KiB page, and answers the detach call.
 - `Native/CoreClrJitArena.c` performs the live-debugger checks, native brk
   trampolines, RW alias, detach, 42/43 probe, and `RAL_*` handoff. The
-  CoreCLR allocator patch remains untouched.
-- Arena acquisition is the default dual-runtime path. Set `RAL_JIT_LLDB=1`
-  to retain the old LLDB authorization path as a temporary A/B fallback.
-- Device validation is still pending. Do not start Phase 3 until the
-  StikDebug acquisition and post-detach 42/43 probe pass on hardware.
+  CoreCLR host hands the validated arena to the runtime through
+  `RAL_JIT_RX/RW/SIZE`.
+- Phase 3 replaces the CoreCLR 10.0.14 iOS allocator with an arena-backed
+  double-mapping backend. The old code pool, LLDB breakpoint hook, and R2R
+  image authorization are removed from the build path.
+- CoreCLR consumes the host-granted RX view, reserves subranges with
+  `PROT_NONE`, commits RX/RW ranges in place, writes through short-lived
+  `vm_remap` RW aliases, and never unmaps successful arena pages.
+- `System.Private.CoreLib` is staged as IL, `DOTNET_ReadyToRun=0`, and
+  crossgen2 is no longer part of staging.
+- Apple arm64 `FEATURE_MAP_THUNKS_FROM_IMAGE` remains disabled in pinned
+  10.0.14; the patch verifies that invariant.
+- CI/device validation for the Phase 3 runtime is still pending.
 - The Preview workflow has a game-free mode for device acquisition/probe
   validation. Bundled IPAs still require the private `preview-base.ipa`
   draft-release input.
@@ -341,15 +349,16 @@ The migration is successful only when, on a physical device:
 Use this prompt after context compression:
 
 ```text
-Read docs/jit-arena.md first. We are implementing the RimWorld-style one-shot
-StikDebug JIT arena migration for tML Pocket iOS. Current baseline is branch
-main at commit bfe411d; create/use jit-arena for this work. First implement
-Phase 1 and Phase 2 only: add scripts/stikdebug/tml-jit26.js using brk #0xf00d,
-and add native one-shot arena acquisition with live-debugger checks, 128 MiB
-RX allocation, page blessing handled by StikDebug, RW alias, post-detach 42/43
-probe, and RAL_* environment handoff. Keep the existing JITless path unchanged.
-Then update launcher JIT text and build packaging to include the script. Do not
-yet replace the CoreCLR allocator; that is Phase 3 after device acquisition and
-probe validation.
+Read docs/jit-arena.md first. Phase 1/2/3 are implemented on jit-arena: the
+StikDebug one-shot arena is acquired by the native host and consumed by the
+pinned CoreCLR 10.0.14 arena-backed double-mapping allocator. Do not upgrade
+.NET or implement Phase 4 MonoMod/Harmony yet. Start with the latest GitHub
+Actions game-free IPA, install it with StikDebug assigned to
+com.ral.tmlpocketios and scripts/stikdebug/tml-jit26.js, launch the CoreCLR
+self-test, and collect stderr/game logs. Validate these exact milestones:
+arena acquisition, post-detach 42/43 probe, [ral-coreclr-arena] adoption,
+coreclr_initialize S_OK, emitted-code proof 42, and stable return. Then test
+the no-mod tML main menu. If allocation or protection fails, preserve the
+first [ral-coreclr-arena] error and decide from logs before changing protocol.
 ```
 

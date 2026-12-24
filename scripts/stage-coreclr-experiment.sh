@@ -16,7 +16,6 @@ PY
 cp "$managed_framework/"*.dll "$stage/managed/"
 cp "$source_dir/artifacts/bin/coreclr/ios.arm64.Release/IL/System.Private.CoreLib.dll" "$stage/managed/"
 cp scripts/coreclr-game-host/bin/Release/net10.0/RAL.CoreClrHost.dll "$stage/managed/"
-bash scripts/prepare-coreclr-framework.sh "$stage/managed"
 # Use the shared target directly, including during incremental native rebuilds.
 runtime_library="$source_dir/artifacts/obj/coreclr/ios.arm64.Release/dlls/mscoree/coreclr/libcoreclr.dylib"
 cp "$runtime_library" "$stage/native/"
