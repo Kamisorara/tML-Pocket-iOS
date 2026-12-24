@@ -48,10 +48,13 @@ def stage_jit_script(app):
     target = app / 'JIT' / source.name
     if not target.is_file():
         raise ValueError('The app must bundle JIT/tml-jit26.js')
-    expected = hashlib.sha256(source.read_bytes()).hexdigest()
-    actual = hashlib.sha256(target.read_bytes()).hexdigest()
+    source_data = source.read_bytes().replace(b'\r\n', b'\n')
+    target_data = target.read_bytes().replace(b'\r\n', b'\n')
+    expected = hashlib.sha256(source_data).hexdigest()
+    actual = hashlib.sha256(target_data).hexdigest()
     if actual != expected:
         raise ValueError('Bundled tml-jit26.js does not match the repository script')
+    target.write_bytes(source_data)
     (target.parent / f'{target.name}.sha256').write_text(expected + '\n')
 
 
