@@ -64,6 +64,63 @@ edit("src/coreclr/utilcode/executableallocator.cpp",
      "#if defined(HOST_APPLE) && defined(HOST_ARM64) || defined(HOST_WASM)\n    return false;",
      "#if defined(HOST_WASM)\n    return false;")
 edit("src/coreclr/utilcode/executableallocator.cpp",
+     '#include "pedecoder.h"\n#include "executableallocator.h"\n#include <configuration.h>',
+     '#include "pedecoder.h"\n#include "executableallocator.h"\n#include <configuration.h>\n#ifdef HOST_IOS\n#include <stdio.h>\n#endif')
+edit("src/coreclr/utilcode/executableallocator.cpp",
+     """bool ExecutableAllocator::AllocateOffset(size_t* pOffset, size_t size)
+{
+    LIMITED_METHOD_CONTRACT;
+
+    size_t offset = m_freeOffset;
+    size_t newFreeOffset = offset + size;
+
+    if (newFreeOffset > m_maxExecutableCodeSize)
+    {
+        return false;
+    }
+
+    m_freeOffset = newFreeOffset;
+
+    *pOffset = offset;
+
+    return true;
+}""",
+     """bool ExecutableAllocator::AllocateOffset(size_t* pOffset, size_t size)
+{
+    LIMITED_METHOD_CONTRACT;
+
+    size_t offset = m_freeOffset;
+    size_t newFreeOffset = offset + size;
+
+    if (newFreeOffset > m_maxExecutableCodeSize)
+    {
+#ifdef HOST_IOS
+        fprintf(stderr, "[ral-coreclr-arena] exhausted requested=%zu used=%zu capacity=%zu\\n",
+            size, offset, m_maxExecutableCodeSize);
+#endif
+        return false;
+    }
+
+    m_freeOffset = newFreeOffset;
+
+#ifdef HOST_IOS
+    {
+        static size_t ralLoggedPeak;
+        const size_t megabyte = 1024 * 1024;
+        if (m_freeOffset / megabyte >= ralLoggedPeak + 8)
+        {
+            ralLoggedPeak = m_freeOffset / megabyte;
+            fprintf(stderr, "[ral-coreclr-arena] used=%zu MiB capacity=%zu MiB\\n",
+                m_freeOffset / megabyte, m_maxExecutableCodeSize / megabyte);
+        }
+    }
+#endif
+
+    *pOffset = offset;
+
+    return true;
+}""")
+edit("src/coreclr/utilcode/executableallocator.cpp",
      "#if defined(HOST_APPLE) && defined(HOST_ARM64)\n    return true;\n#else\n    return g_isWXorXEnabled;\n#endif",
      "#if defined(HOST_APPLE) && defined(HOST_ARM64)\n    return g_isWXorXEnabled;\n#else\n    return g_isWXorXEnabled;\n#endif")
 edit("src/coreclr/utilcode/executableallocator.cpp",

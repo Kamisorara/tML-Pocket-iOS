@@ -324,5 +324,9 @@ stopped at the same call site. Local verification narrowed the failure further:
 the generated wrapper and its original both pass CoreCLR `ilverify`, and a
 desktop x64 CoreCLR JIT compiles both. Therefore this is not merely a stack
 depth defect. Build 56 leaves `DesertHive.PlaceClustersArea` on its original
-body while the remaining generated dispatch is retained; if world generation
-passes, the next diagnostic can isolate this one ARM64/CoreCLR dispatch case.
+body, but another device session still reaches the same exception at
+"Full Desert". Its arena protocol, RW alias and post-detach probes all pass.
+This identifies the failure as the optimized iOS ARM64 CoreCLR compile of the
+original body rather than arena acquisition. Build 57 marks that one method
+`NoOptimization` and adds CoreCLR arena high-water/exhaustion logging; it
+otherwise keeps tiered JIT and all other dispatch paths unchanged.

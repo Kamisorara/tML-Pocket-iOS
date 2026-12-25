@@ -19,11 +19,14 @@ public static partial class PortableBridge
             // their chain. Don't wrap them a second time.
             if(target.Body.Instructions.Any(i=>i.Operand is MethodReference m&&m.Name.StartsWith("<RALOriginal>",StringComparison.Ordinal)))continue;
             if(target.CallingConvention==MethodCallingConvention.VarArg||target.ReturnType is ByReferenceType||target.DeclaringType.IsInterface||target.DeclaringType.IsByRefLike())continue;
-            // iOS CoreCLR rejects this generated dispatch path only on device,
-            // despite the static wrapper and original passing ILVerify. Keep
-            // vanilla worldgen on its original body until the arena JIT issue
-            // is isolated further.
-            if(target.DeclaringType.FullName=="Terraria.GameContent.Biomes.Desert.DesertHive"&&target.Name=="PlaceClustersArea")continue;
+            // iOS ARM64 CoreCLR rejects both the generated dispatch and this
+            // optimized original body. Compile only this vanilla worldgen
+            // method without optimizer transforms until the JIT bug narrows.
+            if(target.DeclaringType.FullName=="Terraria.GameContent.Biomes.Desert.DesertHive"&&target.Name=="PlaceClustersArea")
+            {
+                target.ImplAttributes|=MethodImplAttributes.NoOptimization;
+                continue;
+            }
             InstrumentTarget(target,++count);
             InlineTileNullComparisonFallback(target);
         }
