@@ -51,6 +51,8 @@ jobs:
           test "$(dotnet --version)" = '10.0.405'
           brew install cmake ninja pkg-config icu4c
           dotnet workload install ios --version 10.0.405.2
+          # Xcode 27 separates the Metal compiler from the base image.
+          xcodebuild -downloadComponent MetalToolchain
           test "$(uname -m)" = arm64
       - name: Download pinned bundled-game input
         if: ${{ inputs.include_bundled_game == true }}
