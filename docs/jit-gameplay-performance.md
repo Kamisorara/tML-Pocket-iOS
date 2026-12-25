@@ -318,12 +318,11 @@ protocol also succeeded and CoreCLR adopted its 124 MiB core arena. Two
 `InvalidProgramException` in `DesertHive.PlaceClustersArea`.
 
 This was generated-IL validation, not an arena allocation failure. The portable
-target wrapper created a fresh method body without setting `MaxStackSize`. A
-static method with eight parameters needs nine stack slots to evaluate the
-delegate field/dup plus every argument, but Cecil emitted the default depth of
-eight. Mono's looser behavior tolerated this; CoreCLR did not. Build 55 sizes
-every wrapper at `parameter-count + 2`, adds an eight-parameter regression that
-loads and executes the generated wrapper, and packages complete native gameplay
-fonts directly in `Assets/PocketGameFonts` for game-free builds. Diagnostic
-sessions now report the packaged CoreCLR backend as `jitAvailable` instead of
-the pre-acquisition arena probe.
+target wrapper's fresh body lacked an explicit `MaxStackSize`; build 55 fixed
+that and added an eight-parameter regression. The device run on build 55 still
+stopped at the same call site. Local verification narrowed the failure further:
+the generated wrapper and its original both pass CoreCLR `ilverify`, and a
+desktop x64 CoreCLR JIT compiles both. Therefore this is not merely a stack
+depth defect. Build 56 leaves `DesertHive.PlaceClustersArea` on its original
+body while the remaining generated dispatch is retained; if world generation
+passes, the next diagnostic can isolate this one ARM64/CoreCLR dispatch case.

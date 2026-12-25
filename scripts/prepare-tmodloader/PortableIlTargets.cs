@@ -19,6 +19,11 @@ public static partial class PortableBridge
             // their chain. Don't wrap them a second time.
             if(target.Body.Instructions.Any(i=>i.Operand is MethodReference m&&m.Name.StartsWith("<RALOriginal>",StringComparison.Ordinal)))continue;
             if(target.CallingConvention==MethodCallingConvention.VarArg||target.ReturnType is ByReferenceType||target.DeclaringType.IsInterface||target.DeclaringType.IsByRefLike())continue;
+            // iOS CoreCLR rejects this generated dispatch path only on device,
+            // despite the static wrapper and original passing ILVerify. Keep
+            // vanilla worldgen on its original body until the arena JIT issue
+            // is isolated further.
+            if(target.DeclaringType.FullName=="Terraria.GameContent.Biomes.Desert.DesertHive"&&target.Name=="PlaceClustersArea")continue;
             InstrumentTarget(target,++count);
             InlineTileNullComparisonFallback(target);
         }
