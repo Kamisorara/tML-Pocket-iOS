@@ -34,24 +34,23 @@ jobs:
           xcode-version: ${{ vars.PREVIEW_XCODE_VERSION || '27.3' }}
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.100'
+          dotnet-version: '10.0.405'
       - name: Install build tools
         run: |
-          # setup-dotnet installs the SDK, but the CLI otherwise selects the
-          # highest installed SDK (including the runner's preinstalled .NET 11).
+          # dotnet/macios requires SDK 10.0.405 for its Xcode 27.3 workload set.
           cat > global.json <<'EOF'
           {
             "sdk": {
-              "version": "10.0.100",
+              "version": "10.0.405",
               "rollForward": "disable",
               "allowPrerelease": false
             }
           }
           EOF
           dotnet --info
-          test "$(dotnet --version)" = '10.0.100'
+          test "$(dotnet --version)" = '10.0.405'
           brew install cmake ninja pkg-config icu4c
-          dotnet workload install ios --version 27.3.10074
+          dotnet workload install ios --version 10.0.405.2
           test "$(uname -m)" = arm64
       - name: Download pinned bundled-game input
         if: ${{ inputs.include_bundled_game == true }}
