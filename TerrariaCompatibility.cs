@@ -224,8 +224,11 @@ internal static class TerrariaCompatibility
             minWidth.SetValue(null, Math.Min(width, (int)minWidth.GetValue(null)!));
             minHeight.SetValue(null, Math.Min(height, (int)minHeight.GetValue(null)!));
             setDisplayMode(width, height, false);
-            // Keep the game's menus and slots legible after changing the drawable.
-            setUiScale(Math.Max(getUiScale(), Math.Clamp(height / 580f, 1f, 2f)));
+            // Fit the desktop menu canvas before making phone UI legible. A
+            // height-only multiplier overflows tML's fixed vertical menu stack.
+            var uiScale = Math.Clamp(Math.Min(width / 900f, height / 600f) * 0.9f,
+                0.75f, 1.25f);
+            setUiScale(Math.Max(uiScale, Math.Min(getUiScale(), uiScale)));
             if (preferPerformance && !appliedPerformance)
             {
                 appliedPerformance = true;
@@ -244,7 +247,7 @@ internal static class TerrariaCompatibility
                 }
                 Console.WriteLine("RAL: tModLoader performance mode enabled");
             }
-            Console.WriteLine($"RAL: drawable {width}x{height}, Terraria {(int)currentWidth.GetValue(null)!}x{(int)currentHeight.GetValue(null)!}");
+            Console.WriteLine($"RAL: drawable {width}x{height}, Terraria {(int)currentWidth.GetValue(null)!}x{(int)currentHeight.GetValue(null)!}, UI scale {uiScale:0.###}");
         };
     }
 }
