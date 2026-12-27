@@ -1,6 +1,6 @@
 namespace RotatingArtLauncher;
 
-internal static class GameDisplaySize
+public static class GameDisplaySize
 {
     // Legacy's desktop menus need an 800x600 logical canvas. Preserve aspect
     // ratio in both orientations without restricting supported orientations.
