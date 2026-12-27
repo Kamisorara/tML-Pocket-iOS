@@ -228,8 +228,8 @@ internal static class TerrariaCompatibility
             setDisplayMode(logical.Width, logical.Height, false);
             // Fit the desktop menu canvas before making phone UI legible. A
             // height-only multiplier overflows tML's fixed vertical menu stack.
-            var uiScale = Math.Clamp(Math.Min(logical.Width / 900f, logical.Height / 600f) * 0.9f,
-                0.75f, 1.25f);
+            var uiScale = Math.Clamp(Math.Min(logical.Width / 900f, logical.Height / 600f) * 0.8f,
+                0.7f, 1.2f);
             setUiScale(Math.Max(uiScale, Math.Min(getUiScale(), uiScale)));
             if (preferPerformance && !appliedPerformance)
             {

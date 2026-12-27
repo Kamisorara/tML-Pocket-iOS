@@ -141,6 +141,7 @@ internal static partial class DesktopPatches
 
         RestoreTileBufferUpload(mod, fnaPath);
         ApplyHudSafeArea(mod);
+        ApplyMenuScale(mod);
         FitWorldMapTargets(mod);
         Write(assembly, Path.Combine(output, "tModLoader.dll"));
 
@@ -179,6 +180,32 @@ internal static partial class DesktopPatches
         At(0xb1).Operand = stream;
         At(0xb6).OpCode = OpCodes.Call;
         At(0xb6).Operand = load;
+    }
+
+    private static void ApplyMenuScale(ModuleDefinition module)
+    {
+        var main = module.GetType("Terraria.Main");
+        var method = main?.Methods.SingleOrDefault(m => m.Name == "PreDrawMenu");
+        var wanted = main?.Fields.SingleOrDefault(field => field.Name == "_uiScaleWanted");
+        if (method is null || wanted is null) return;
+
+        var instructions = method.Body.Instructions;
+        var loadScale = instructions.FirstOrDefault(instruction =>
+            instruction.OpCode.Code == Code.Ldloc_0 &&
+            instruction.Previous?.OpCode.Code == Code.Stloc_0 &&
+            instruction.Previous.Previous?.OpCode.Code == Code.Div);
+        var end = instructions.FirstOrDefault(instruction =>
+            instruction.OpCode.Code == Code.Ldarg_1 &&
+            instruction.Next?.Operand is MethodReference called && called.Name == "get_ScreenSize");
+        if (loadScale is null || end is null) return;
+
+        // Desktop deliberately clamps menu scale to 1.0. Phone needs the
+        // launcher-selected scale to keep tML's fixed-height menu stack visible.
+        loadScale.OpCode = OpCodes.Ldsfld;
+        loadScale.Operand = wanted;
+        loadScale.Next.OpCode = OpCodes.Stloc_0;
+        loadScale.Next.Next.OpCode = OpCodes.Br;
+        loadScale.Next.Next.Operand = end;
     }
 
     private static void FitWorldMapTargets(ModuleDefinition module)
