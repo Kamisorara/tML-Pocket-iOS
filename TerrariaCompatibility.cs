@@ -113,8 +113,9 @@ internal static class TerrariaCompatibility
         {
             if (size.Width <= 0 || size.Height <= 0 || !SdlInput.DrawableSize(out var width, out var height))
                 return;
-            var sx = width / (double)size.Width;
-            var sy = height / (double)size.Height;
+            var logical = GameDisplaySize.FitCompactPhone(width, height);
+            var sx = logical.Width / size.Width;
+            var sy = logical.Height / size.Height;
             var current = ((int)Math.Ceiling((double)insets.Left * sx), (int)Math.Ceiling((double)insets.Top * sy),
                 (int)Math.Ceiling((double)insets.Right * sx), (int)Math.Ceiling((double)insets.Bottom * sy));
             if (current == previous)
@@ -219,14 +220,15 @@ internal static class TerrariaCompatibility
                 return;
 
             applied = (width, height);
-            maxWidth.SetValue(null, Math.Max(width, (int)maxWidth.GetValue(null)!));
-            maxHeight.SetValue(null, Math.Max(height, (int)maxHeight.GetValue(null)!));
-            minWidth.SetValue(null, Math.Min(width, (int)minWidth.GetValue(null)!));
-            minHeight.SetValue(null, Math.Min(height, (int)minHeight.GetValue(null)!));
-            setDisplayMode(width, height, false);
+            var logical = GameDisplaySize.FitCompactPhone(width, height);
+            maxWidth.SetValue(null, logical.Width);
+            maxHeight.SetValue(null, logical.Height);
+            minWidth.SetValue(null, logical.Width);
+            minHeight.SetValue(null, logical.Height);
+            setDisplayMode(logical.Width, logical.Height, false);
             // Fit the desktop menu canvas before making phone UI legible. A
             // height-only multiplier overflows tML's fixed vertical menu stack.
-            var uiScale = Math.Clamp(Math.Min(width / 900f, height / 600f) * 0.9f,
+            var uiScale = Math.Clamp(Math.Min(logical.Width / 900f, logical.Height / 600f) * 0.9f,
                 0.75f, 1.25f);
             setUiScale(Math.Max(uiScale, Math.Min(getUiScale(), uiScale)));
             if (preferPerformance && !appliedPerformance)
@@ -247,7 +249,7 @@ internal static class TerrariaCompatibility
                 }
                 Console.WriteLine("RAL: tModLoader performance mode enabled");
             }
-            Console.WriteLine($"RAL: drawable {width}x{height}, Terraria {(int)currentWidth.GetValue(null)!}x{(int)currentHeight.GetValue(null)!}, UI scale {uiScale:0.###}");
+            Console.WriteLine($"RAL: drawable {width}x{height}, logical {logical.Width}x{logical.Height}, Terraria {(int)currentWidth.GetValue(null)!}x{(int)currentHeight.GetValue(null)!}, UI scale {uiScale:0.###}");
         };
     }
 }
