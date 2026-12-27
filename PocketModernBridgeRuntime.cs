@@ -25,7 +25,7 @@ internal static class PocketModernBridgeRuntime
         if(File.Exists(marker)) {
             using var installed=JsonDocument.Parse(File.ReadAllBytes(marker));var value=installed.RootElement;
             if(value.GetProperty("loader").GetString()==loader && manifest.RootElement.GetProperty("hooks").EnumerateArray().All(required=>value.GetProperty("hooks").EnumerateArray().Any(h=>h.GetString()==required.GetString())) &&
-                manifest.RootElement.GetProperty("files").EnumerateArray().All(file=> {var name=file.GetProperty("file").GetString()!;var target=Path.Combine(root,name);Safe(target);return File.Exists(target)&&Hash(target)==value.GetProperty("files").GetProperty(name).GetString();}))return;
+                manifest.RootElement.GetProperty("files").EnumerateArray().All(file=> {var name=file.GetProperty("file").GetString()!;var target=Path.Combine(root,name);Safe(target);return File.Exists(target)&&Hash(target)==file.GetProperty("target").GetString();}))return;
         }
         var staged=new List<(string Stage,string Target)>();
         try {
@@ -37,12 +37,26 @@ internal static class PocketModernBridgeRuntime
                 if(!File.Exists(source)&&name=="TerrariaHooks.dll")source=Path.Combine(root,"Libraries/TerrariaHooks/0.0.0.0/TerrariaHooks.dll");
                 Safe(source);string hash=Hash(source),wanted=entry.GetProperty("target").GetString()!;
                 if(hash==wanted)continue;
-                if(hash!=entry.GetProperty("source").GetString())throw new IOException($"The {loader} runtime file {name} is not a recognized prepared build. Prepare this game again with the current preparation tool. No unverified runtime patch was applied.");
-                var patchName=entry.GetProperty("patch").GetString()!;
+                string patchName, patchHash;
+                int length;
+                if(hash==entry.GetProperty("source").GetString()) {
+                    patchName=entry.GetProperty("patch").GetString()!;
+                    patchHash=entry.GetProperty("patchSha256").GetString()!;
+                    length=entry.GetProperty("length").GetInt32();
+                } else {
+                    JsonElement migration=default;
+                    if(entry.TryGetProperty("migrations",out var migrations))
+                        foreach(var candidate in migrations.EnumerateArray())
+                            if(candidate.GetProperty("from").GetString()==hash) { migration=candidate; break; }
+                    if(migration.ValueKind!=JsonValueKind.Object)throw new IOException($"The {loader} runtime file {name} is not a recognized prepared build. Prepare this game again with the current preparation tool. No unverified runtime patch was applied.");
+                    patchName=migration.GetProperty("patch").GetString()!;
+                    patchHash=migration.GetProperty("patchSha256").GetString()!;
+                    length=migration.GetProperty("length").GetInt32();
+                }
                 if(Path.GetFileName(patchName)!=patchName)throw new IOException("Invalid bridge runtime patch name.");
                 string patch=Path.Combine(assets,patchName);
-                if(Hash(patch)!=entry.GetProperty("patchSha256").GetString())throw new IOException("Modern bridge patch integrity check failed.");
-                byte[] bytes=Apply(File.ReadAllBytes(source),patch,entry.GetProperty("length").GetInt32());
+                if(Hash(patch)!=patchHash)throw new IOException("Modern bridge patch integrity check failed.");
+                byte[] bytes=Apply(File.ReadAllBytes(source),patch,length);
                 if(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()!=wanted)throw new IOException("Modern bridge runtime output integrity check failed.");
                 string incoming=target+".pocket-bridge-"+Guid.NewGuid().ToString("N");
                 staged.Add((incoming,target));File.WriteAllBytes(incoming,bytes);

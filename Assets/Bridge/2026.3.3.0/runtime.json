@@ -3,8 +3,10 @@
   "hooks": [
     "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::DrawLife",
     "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::DrawMana",
+    "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::TryToHover",
     "Terraria.GameContent.UI.ResourceSets.On_FancyClassicPlayerResourcesDisplaySet::DrawLifeBar",
     "Terraria.GameContent.UI.ResourceSets.On_FancyClassicPlayerResourcesDisplaySet::DrawManaBar",
+    "Terraria.GameContent.UI.ResourceSets.On_HorizontalBarsPlayerResourcesDisplaySet::Draw",
     "Terraria.GameInput.On_LockOnHelper::Toggle",
     "Terraria.GameInput.On_LockOnHelper::Update",
     "Terraria.On_IngameOptions::Draw",
@@ -13,6 +15,7 @@
     "Terraria.On_Main::Draw",
     "Terraria.On_Main::DrawBuffIcon",
     "Terraria.On_Main::DrawCursor",
+    "Terraria.On_Main::DrawInterface_28_InfoAccs",
     "Terraria.On_Main::DrawInterface_Resources_Buffs",
     "Terraria.On_Main::DrawMenu",
     "Terraria.On_Main::DrawThickCursor",
@@ -25,27 +28,51 @@
   "files": [
     {
       "file": "tModLoader.dll",
-      "source": "e8c9dc49ceb167a83ec848137e958ad7e81b4d4cc04905eb2a97fd6a1329c3c4",
-      "target": "70fed241397778a792281fe0914a531d4027521c532567d85bc01fea22249b83",
+      "source": "70fed241397778a792281fe0914a531d4027521c532567d85bc01fea22249b83",
+      "target": "2cd2bea9150e06dc75fbfc221701e86111d1651a8b7e6d6d029d9925df944f90",
       "patch": "tModLoader.dll.delta.gz",
-      "patchSha256": "032bc4d04290afba85a40082e118ad897f2a630916b1407d62347b4afcf895c4",
-      "length": 21818368
+      "patchSha256": "1d3116ba43490e20bc6bf3d7820cdc286fa851d554724c099315e52a7bdbe090",
+      "length": 21818368,
+      "migrations": [
+        {
+          "from": "4dd8aecccf1c449b336a754004da7ab92e876bfbf56175a90795ad67f737e12b",
+          "patch": "tModLoader.dll.menu-scale.delta.gz",
+          "patchSha256": "d3dfef7dbaa672d2aa56ffb5bfb613606d029d2a53f6522f3b1a0dff78f3373c",
+          "length": 21818368
+        }
+      ]
     },
     {
       "file": "TerrariaHooks.dll",
       "source": "133db2ce55b2ae64fa72ee3866baa78f4ad5d94b5fb5fc724a28510037a7e15a",
       "target": "2de7c3fcec91938243d50c0f5ba520ab32cd6b9862a306957bfeed9e2b6a3434",
       "patch": "TerrariaHooks.dll.delta.gz",
-      "patchSha256": "27e84818fc4d90f20c06223ef3ec68e585951d1ff9fc413d53047ecfd86ee489",
-      "length": 9468416
+      "patchSha256": "4b44e66d9cd25225f7a0fef72a8ea216b6bef5bce6f4cb94883919c6365f911c",
+      "length": 9468416,
+      "migrations": [
+        {
+          "from": "efe6a61bbeb8c18146de7ef442a5240f95bb16a17b6432a40e42a8b5198c04ca",
+          "patch": "TerrariaHooks.dll.menu-scale.delta.gz",
+          "patchSha256": "383ce0b36bc9bea3992f1f7f963b2d6a495637d29977a1780bbd7e4115cbeef6",
+          "length": 9468416
+        }
+      ]
     },
     {
       "file": "LegacyTextureStreaming.dll",
-      "source": "ad549a505735d001d4cb4624aea622607bb91f4dd5ac8f37b0dfab3b024a733e",
+      "source": "2d7c1e50f03a4333ae7f3ff958ab84a79bc80b3d65fa64abc06346b40cd8e5ad",
       "target": "2d7c1e50f03a4333ae7f3ff958ab84a79bc80b3d65fa64abc06346b40cd8e5ad",
       "patch": "LegacyTextureStreaming.dll.delta.gz",
-      "patchSha256": "a3870af34228ab61fd89b623489587faf84b7869dc2cf17e42c8160a18344745",
-      "length": 33280
+      "patchSha256": "4b6f76f2cfc7a0d32039948c9007fe233f08b1efcb0288d3f8b87c1fe82b9447",
+      "length": 33280,
+      "migrations": [
+        {
+          "from": "88d693ebd2dfb09627a5d1a439a9b765cff0713239b0a488d0a647034b135cef",
+          "patch": "LegacyTextureStreaming.dll.menu-scale.delta.gz",
+          "patchSha256": "260663e2c3aff98df96b46e4eacf151e441c3855bde50e2f86032f1c7b411d55",
+          "length": 33280
+        }
+      ]
     }
   ]
 }

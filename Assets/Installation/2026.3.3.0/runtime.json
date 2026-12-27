@@ -6,10 +6,18 @@
       "kind": "game",
       "path": "tModLoader.dll",
       "source": "6b5a2c6ac52b056fa8803622e371cfb57c3b94e3527888445cae12c8a63274d8",
-      "target": "70fed241397778a792281fe0914a531d4027521c532567d85bc01fea22249b83",
+      "target": "2cd2bea9150e06dc75fbfc221701e86111d1651a8b7e6d6d029d9925df944f90",
       "length": 21818368,
       "patch": "tModLoader.dll.delta.gz",
-      "patchSha256": "23451437c5b9e22c96b71591338e44eef7fc20ff9b5776d294939b7c278df7bd"
+      "patchSha256": "46ec1764c35d5c078b96ff7263c1cc8dfb21e535ffb108ac04278f27114d0d8b",
+      "migrations": [
+        {
+          "from": "70fed241397778a792281fe0914a531d4027521c532567d85bc01fea22249b83",
+          "patch": "tModLoader.dll.menu-scale.delta.gz",
+          "patchSha256": "1d3116ba43490e20bc6bf3d7820cdc286fa851d554724c099315e52a7bdbe090",
+          "length": 21818368
+        }
+      ]
     },
     {
       "file": "ReLogic.dll",
@@ -19,7 +27,7 @@
       "target": "0a3556d58662ada917f30c25841234bfe3685975ce5fe674529d1848ed895ec7",
       "length": 173568,
       "patch": "ReLogic.dll.delta.gz",
-      "patchSha256": "d6d293d362a5505863e3f2b9b478fd0510152daf11d4b8e746a9245d260d7b80"
+      "patchSha256": "211e25b88dba07d9490f0f011ca20a25135d379a989ab9ed6f1fb33a49d89be5"
     },
     {
       "file": "MonoMod.RuntimeDetour.dll",
@@ -29,7 +37,7 @@
       "target": "6c73708eb77b36bbda490688dd26bcc610d27c2e5ee28a08eb29196ebaa07956",
       "length": 71680,
       "patch": "MonoMod.RuntimeDetour.dll.delta.gz",
-      "patchSha256": "535f71f6018cc9340ca8677c4631c80305cc4d67ab77af9dcd86164bee6b427f"
+      "patchSha256": "84c101bf96f222c7589cd54cbb96a7e7e6bbf20c895dfb3cde078ffe5bebd0dd"
     },
     {
       "file": "FNA.dll",
@@ -39,7 +47,7 @@
       "target": "6c5d5a5ebcb7b322e4a3493712ddc67437f63e7adde22c3d053c70ae858fa27e",
       "length": 1090560,
       "patch": "FNA.dll.delta.gz",
-      "patchSha256": "019f2a6ba7e7c4ba9a4cab3fa1035ef104bebff72e9402cac8fa8f6c9d4003d9"
+      "patchSha256": "0e9272f491a6405ff2b98933680ac7027106c10882d3804b0ae00c1a2d4a868f"
     },
     {
       "file": "TerrariaHooks.dll",
@@ -49,7 +57,7 @@
       "target": "2de7c3fcec91938243d50c0f5ba520ab32cd6b9862a306957bfeed9e2b6a3434",
       "length": 9468416,
       "patch": "TerrariaHooks.dll.delta.gz",
-      "patchSha256": "27e84818fc4d90f20c06223ef3ec68e585951d1ff9fc413d53047ecfd86ee489"
+      "patchSha256": "4b44e66d9cd25225f7a0fef72a8ea216b6bef5bce6f4cb94883919c6365f911c"
     },
     {
       "file": "LegacyTextureStreaming.dll",
@@ -59,7 +67,7 @@
       "target": "2d7c1e50f03a4333ae7f3ff958ab84a79bc80b3d65fa64abc06346b40cd8e5ad",
       "length": 33280,
       "patch": "LegacyTextureStreaming.dll.delta.gz",
-      "patchSha256": "5e15bd2d2074dd39c1b1feddad14ff480fc0d334120f559b2459994709d7edd3"
+      "patchSha256": "da5df66258ec6beb15c4ab8dfd17fedd66ce76fdf48ff246aa1e854d6ba8bd2d"
     },
     {
       "file": "log4net.dll",
@@ -69,14 +77,16 @@
       "target": "d700449a05ec3f9c1d1f61c96dc8e7e8f20940780875d1fa81b76a6fec016cd8",
       "length": 291840,
       "patch": "log4net.dll.delta.gz",
-      "patchSha256": "b8a6d926b7afdd6b5c8cc11878cbce31197a904a1ff496043c24b0675b8874fd"
+      "patchSha256": "362921821b85efcf6ae188c9c06bb8fdebdeb135addb13bfd68f3a02e99d8cca"
     }
   ],
   "hooks": [
     "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::DrawLife",
     "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::DrawMana",
+    "Terraria.GameContent.UI.ResourceSets.On_ClassicPlayerResourcesDisplaySet::TryToHover",
     "Terraria.GameContent.UI.ResourceSets.On_FancyClassicPlayerResourcesDisplaySet::DrawLifeBar",
     "Terraria.GameContent.UI.ResourceSets.On_FancyClassicPlayerResourcesDisplaySet::DrawManaBar",
+    "Terraria.GameContent.UI.ResourceSets.On_HorizontalBarsPlayerResourcesDisplaySet::Draw",
     "Terraria.GameInput.On_LockOnHelper::Toggle",
     "Terraria.GameInput.On_LockOnHelper::Update",
     "Terraria.On_IngameOptions::Draw",
@@ -85,6 +95,7 @@
     "Terraria.On_Main::Draw",
     "Terraria.On_Main::DrawBuffIcon",
     "Terraria.On_Main::DrawCursor",
+    "Terraria.On_Main::DrawInterface_28_InfoAccs",
     "Terraria.On_Main::DrawInterface_Resources_Buffs",
     "Terraria.On_Main::DrawMenu",
     "Terraria.On_Main::DrawThickCursor",
