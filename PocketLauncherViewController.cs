@@ -316,8 +316,11 @@ internal sealed partial class PocketLauncherViewController : UIViewController
         }
         SetBusy(true, "Launching " + ProfileTitle(game) + "…", isLaunching: true);
         if (game.UsesTerrariaDisplaySettings)
+        {
+            AppDelegate.OrientationMask = UIInterfaceOrientationMask.Landscape;
             View?.Window?.WindowScene?.RequestGeometryUpdate(new UIWindowSceneGeometryPreferencesIOS(UIInterfaceOrientationMask.Landscape),
                 error => Console.Error.WriteLine(error.LocalizedDescription));
+        }
         NSTimer.CreateScheduledTimer(TimeSpan.FromMilliseconds(400), async _ =>
         {
             var window = View?.Window;
@@ -352,7 +355,11 @@ internal sealed partial class PocketLauncherViewController : UIViewController
                 Console.Error.WriteLine(error);
                 if(PocketDiagnostics.Pending is null)ShowMessage(game.Title + " stopped", error.GetBaseException().Message);
             }
-            finally { window?.MakeKeyAndVisible(); SetBusy(false); if(PresentedViewController is null)ShowPendingCrashReport(); }
+            finally
+            {
+                AppDelegate.OrientationMask = UIInterfaceOrientationMask.All;
+                window?.MakeKeyAndVisible(); SetBusy(false); if(PresentedViewController is null)ShowPendingCrashReport();
+            }
         });
     }
 

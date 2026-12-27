@@ -252,9 +252,12 @@ internal sealed class LibraryViewController : UITableViewController
     {
         SetBusy(true);
         if (game.UsesTerrariaDisplaySettings)
+        {
+            AppDelegate.OrientationMask = UIInterfaceOrientationMask.Landscape;
             View?.Window?.WindowScene?.RequestGeometryUpdate(
                 new UIWindowSceneGeometryPreferencesIOS(UIInterfaceOrientationMask.Landscape),
                 error => Console.Error.WriteLine(error.LocalizedDescription));
+        }
         // Let UIKit dismiss the confirmation before SDL takes over the main thread.
         NSTimer.CreateScheduledTimer(TimeSpan.FromMilliseconds(400), _ => Launch(game));
     }
@@ -286,6 +289,7 @@ internal sealed class LibraryViewController : UITableViewController
         }
         finally
         {
+            AppDelegate.OrientationMask = UIInterfaceOrientationMask.All;
             window?.MakeKeyAndVisible();
             SetBusy(false);
         }

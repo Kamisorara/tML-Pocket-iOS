@@ -69,6 +69,7 @@ internal static class GameRuntime
         var context = new GameLoadContext(directory, terrariaImage is not null, terrariaAotPath, tModLoader, game.AssemblyPath, tModLoader?bytes=>PortableBridge.PrepareIlAssembly(bytes,directory):null,typeof(PortableBridge).Assembly.ManifestModule.ModuleVersionId.ToString("N"));
         SetMainReady();
         SetEventPump(true);
+        SetHint("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight");
         SetHint("SDL_TOUCH_MOUSE_EVENTS", profile.Get("Touch", "On") == "Off" ? "1" : "0");
         SetHint("SDL_ACCELEROMETER_AS_JOYSTICK", "0");
         var useMetal = (terrariaImage is not null || tModLoader) && profile.Get("Renderer") != "OpenGL ES" &&
@@ -217,6 +218,7 @@ internal static class GameRuntime
             SetHint("RAL_RENDER_SCALE", "1");
             SetHint("RAL_RENDER_SCALE_ABSOLUTE", "0");
             SetHint("RAL_RENDER_NATIVE_SCALE", "0");
+            SetHint("SDL_ORIENTATIONS", "Portrait PortraitUpsideDown LandscapeLeft LandscapeRight");
             SetHint("RAL_HDR_LIGHTING", "0");
             SetHint("RAL_COMPRESS_TEXTURES", "0");
             SetHint("RAL_TEXTURE_PACKING", "0");

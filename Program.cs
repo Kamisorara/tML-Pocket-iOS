@@ -17,6 +17,9 @@ public static class Program
 [Register("AppDelegate")]
 public sealed class AppDelegate : UIApplicationDelegate
 {
+    internal static UIInterfaceOrientationMask OrientationMask { get; set; } =
+        UIInterfaceOrientationMask.All;
+
     public override UISceneConfiguration GetConfiguration(
         UIApplication application, UISceneSession session, UISceneConnectionOptions options)
     {
@@ -25,6 +28,9 @@ public sealed class AppDelegate : UIApplicationDelegate
             DelegateClass = new ObjCRuntime.Class(typeof(LauncherSceneDelegate))
         };
     }
+
+    public override UIInterfaceOrientationMask GetSupportedInterfaceOrientations(
+        UIApplication application, UIWindow forWindow) => OrientationMask;
 }
 
 [Register("LauncherSceneDelegate")]
